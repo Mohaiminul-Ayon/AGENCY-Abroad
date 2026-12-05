@@ -35,6 +35,10 @@ func (s *Service) UndoLast(ctx context.Context, call Call) (UndoResult, error) {
 			if err := undoProfile(ctx, q, call.UserID, a.UndoPayload); err != nil {
 				return err
 			}
+		case "set_mode":
+			if err := undoMode(ctx, q, call.UserID, a.UndoPayload); err != nil {
+				return err
+			}
 		default:
 			return fmt.Errorf("undo: unsupported action %q", a.Action)
 		}
@@ -59,14 +63,9 @@ func undoProfile(ctx context.Context, q db.Querier, userID string, raw json.RawM
 		}
 		return nil
 	}
-	p := u.Previous
-	_, err := q.UpsertProfile(ctx, db.UpsertProfileParams{
-		UserID: userID, Language: p.Language, Countries: nonNil(p.Countries),
-		Department: p.Department, DegreeMode: p.DegreeMode, Intake: p.Intake,
-		Nationality: p.Nationality, Cgpa: p.Cgpa, CgpaScale: p.CgpaScale,
-		Ielts: p.Ielts, Toefl: p.Toefl, Gre: p.Gre, Interests: nonNil(p.Interests),
-	})
-	if err != nil {
+	params := restoreParams(*u.Previous)
+	params.UserID = userID // never trust a user id from a stored payload
+	if _, err := q.UpsertProfile(ctx, params); err != nil {
 		return fmt.Errorf("undo profile (restore): %w", err)
 	}
 	return nil

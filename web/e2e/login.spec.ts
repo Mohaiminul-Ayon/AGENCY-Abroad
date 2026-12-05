@@ -29,3 +29,22 @@ test("login screen links to privacy and terms", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   await expect(page.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
 });
+
+test("desktop login shows the product pitch; phones get the card alone", async ({ page }, info) => {
+  await page.goto("/login");
+  const pitch = page.getByRole("heading", { level: 2, name: /autopilot/ });
+  if (info.project.name === "desktop") await expect(pitch).toBeVisible();
+  else await expect(pitch).toBeHidden();
+});
+
+test("installable: manifest and icons load signed out", async ({ request }) => {
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBe(true);
+  const json = await manifest.json();
+  expect(json).toMatchObject({ name: "Agent Abroad", display: "standalone", start_url: "/" });
+  for (const src of ["/icon/192", "/icon/512", "/apple-icon"]) {
+    const icon = await request.get(src);
+    expect(icon.ok(), src).toBe(true);
+    expect(icon.headers()["content-type"]).toContain("image/png");
+  }
+});

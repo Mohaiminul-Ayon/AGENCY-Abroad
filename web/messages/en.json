@@ -9,12 +9,30 @@
     "google": "Continue with Google",
     "redirecting": "Opening Google…",
     "error": "Couldn't start Google sign-in. Try again.",
-    "errorLink": "Sign-in didn't finish. Try again."
+    "errorLink": "Sign-in didn't finish. Try again.",
+    "hero": {
+      "title": "Your study-abroad search, on autopilot.",
+      "points": {
+        "match": {
+          "h": "Professors who fit your research",
+          "p": "Matched to your papers and interests, with their latest work and public email."
+        },
+        "funding": {
+          "h": "Funding and fee waivers, daily",
+          "p": "Fully funded PhD and Masters posts, scholarships and application fee waivers, with sources."
+        },
+        "deadlines": {
+          "h": "Never miss a deadline",
+          "p": "A roadmap and reminders built from your target intake."
+        }
+      }
+    }
   },
   "header": {
     "language": "Language",
     "theme": "Toggle theme",
-    "signOut": "Sign out"
+    "profile": "Profile",
+    "mode": "Program mode"
   },
   "home": {
     "welcome": "Welcome back",
@@ -27,17 +45,11 @@
     },
     "profile": {
       "title": "Your profile",
-      "emptyTitle": "No profile yet",
-      "emptyBody": "Tell Agent Abroad your field, scores and target intake to unlock matching.",
-      "start": "Start onboarding",
-      "soon": "Coming in M1",
       "error": "Couldn't load your profile.",
-      "mode": "Program",
-      "intake": "Intake",
-      "countries": "Countries",
       "undo": "Undo last change",
       "undone": "Undone: {action}",
-      "nothingToUndo": "Nothing to undo"
+      "nothingToUndo": "Nothing to undo",
+      "edit": "Edit"
     }
   },
   "legal": {
@@ -105,5 +117,125 @@
         }
       }
     }
+  },
+  "fields": {
+    "optional": "Optional",
+    "language": "Language",
+    "countries": "Countries",
+    "department": "Department",
+    "departmentPlaceholder": "e.g. Computer Science and Engineering",
+    "papers": "Research papers",
+    "papersNo": "No papers yet",
+    "papersYes": "Yes, I have papers",
+    "papersUnknown": "Not answered",
+    "linkPlaceholder": "DOI, ORCID iD or Google Scholar URL",
+    "addLink": "Add",
+    "invalidLink": "Use a DOI (10.xxxx/…), an ORCID iD or a Google Scholar link.",
+    "remove": "Remove {item}",
+    "degree": "Program",
+    "phd": "PhD",
+    "ms": "Masters",
+    "both": "Both",
+    "phdBody": "Research degree, usually fully funded",
+    "msBody": "Taught or research Masters",
+    "bothBody": "See both and switch anytime",
+    "intake": "Target intake",
+    "season": "Season",
+    "year": "Year",
+    "seasons": {
+      "fall": "Fall",
+      "spring": "Spring",
+      "summer": "Summer",
+      "winter": "Winter"
+    },
+    "nationality": "Nationality",
+    "cgpa": "CGPA",
+    "scale": "Scale",
+    "ielts": "IELTS",
+    "toefl": "TOEFL",
+    "gre": "GRE",
+    "interests": "Research interests",
+    "interestsPlaceholder": "e.g. machine learning",
+    "interestsCount": "{count} of 5",
+    "interestsHint": "Add 3 to 5. Press Enter after each one.",
+    "scores": "Scores"
+  },
+  "onboarding": {
+    "skipIntro": "Skip",
+    "progress": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip for now",
+    "finish": "Finish",
+    "saving": "Saving…",
+    "saveError": "Couldn't save your profile.",
+    "done": "Profile saved. Welcome!",
+    "language": {
+      "title": "Choose your language",
+      "body": "You can change it later in your profile."
+    },
+    "countries": {
+      "title": "Where do you want to study?",
+      "body": "Pick one or more countries."
+    },
+    "department": {
+      "title": "What's your department or subject?",
+      "body": "Use the name on your degree. It is used to match professors."
+    },
+    "papers": {
+      "title": "Do you have research papers?",
+      "body": "Add DOIs, your ORCID iD or a Google Scholar link. PDF upload comes later."
+    },
+    "degree": {
+      "title": "Which program are you applying for?",
+      "body": "Choose Both to keep separate PhD and Masters views."
+    },
+    "intake": {
+      "title": "When do you want to start?",
+      "body": "Pick the season and year of your target intake."
+    },
+    "nationality": {
+      "title": "What's your nationality?",
+      "body": "Many scholarships depend on it."
+    },
+    "scores": {
+      "title": "Your scores",
+      "body": "All optional. Fill in what you have; you can add the rest later."
+    },
+    "interests": {
+      "title": "Your research interests",
+      "body": "These keywords drive professor and program matching."
+    },
+    "review": {
+      "title": "Ready to go",
+      "body": "Check your answers. You can edit everything later in your profile.",
+      "privacyTitle": "About your data",
+      "privacyBody": "Some features send parts of your profile to free AI services (Google Gemini and Groq), which may use it to improve their models. Never add passport numbers, transcripts or other sensitive documents.",
+      "privacyLink": "Read the privacy policy"
+    }
+  },
+  "profilePage": {
+    "title": "Your profile",
+    "body": "Changes are saved together. You can undo the last change.",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Profile saved",
+    "error": "Couldn't save your profile.",
+    "loadError": "Couldn't load your profile.",
+    "retry": "Retry",
+    "undo": "Undo",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "discard": "Discard"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "feed": "Feed",
+    "scholarships": "Scholarships",
+    "favourites": "Favourites",
+    "tracker": "Tracker",
+    "profile": "Profile",
+    "soon": "Soon"
   }
 }

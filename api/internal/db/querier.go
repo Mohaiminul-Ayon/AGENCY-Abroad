@@ -16,6 +16,7 @@ type Querier interface {
 	InsertLLMCall(ctx context.Context, arg InsertLLMCallParams) error
 	LastUndoableActivity(ctx context.Context, userID string) (ActivityLog, error)
 	MarkActivityUndone(ctx context.Context, arg MarkActivityUndoneParams) error
+	SetActiveMode(ctx context.Context, arg SetActiveModeParams) (Profile, error)
 	StartRun(ctx context.Context, kind string) (int64, error)
 	UpsertProfile(ctx context.Context, arg UpsertProfileParams) (Profile, error)
 }

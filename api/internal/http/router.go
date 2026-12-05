@@ -52,6 +52,7 @@ func NewRouter(d Deps) http.Handler {
 		}))
 		r.Get("/profile", a.getProfile)
 		r.Put("/profile", a.putProfile)
+		r.Put("/profile/mode", a.putMode)
 		r.Post("/actions/undo", a.undo)
 	})
 	return r

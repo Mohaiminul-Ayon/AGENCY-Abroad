@@ -3,7 +3,11 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   use: { baseURL: "http://localhost:3000" },
-  projects: [{ name: "mobile", use: { ...devices["Pixel 7"] } }],
+  // Every test runs at phone and desktop widths (design.md §5).
+  projects: [
+    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+  ],
   webServer: {
     command: "pnpm build && pnpm start",
     url: "http://localhost:3000/login",

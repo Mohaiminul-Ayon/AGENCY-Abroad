@@ -28,7 +28,7 @@ supabase/   SQL migrations + local config
    ```bash
    npx supabase login
    npx supabase link --project-ref <project-ref>
-   npx supabase db push
+   npx supabase db push --remote   # this CLI targets a local Docker DB unless --remote is given
    ```
 
 **Env files** (never commit them):
@@ -48,7 +48,7 @@ go run ./cmd/server          # http://localhost:8080/healthz
 cd web && pnpm install && pnpm dev   # http://localhost:3000
 ```
 
-Click **Continue with Google** → the home screen shows API status and your profile (empty until M1).
+Click **Continue with Google** → first sign-in goes through onboarding (`/onboarding`) → the home screen shows API status and your profile; edit it at `/profile`.
 
 ## 3. Checks
 

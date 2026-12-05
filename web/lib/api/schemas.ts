@@ -17,10 +17,15 @@ export const ProfileSchema = z.object({
   toefl: z.number().int().nullable(),
   gre: z.number().int().nullable(),
   interests: z.array(z.string()),
+  papers: z.enum(["unknown", "none", "has"]),
+  paper_links: z.array(z.string()),
+  active_mode: z.enum(["phd", "ms"]),
   updated_at: z.string(),
 }) satisfies z.ZodType<components["schemas"]["Profile"]>;
 
 export type Profile = z.infer<typeof ProfileSchema>;
+export type ProfileInput = components["schemas"]["ProfileInput"];
+export type Mode = Profile["active_mode"];
 
 export const HealthSchema = z.object({ status: z.literal("ok") });
 

@@ -44,6 +44,20 @@ func (a *api) putProfile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, p)
 }
 
+func (a *api) putMode(w http.ResponseWriter, r *http.Request) {
+	var in tools.ModeInput
+	if err := decodeStrict(w, r, &in); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	p, err := a.tools.SetMode(r.Context(), call(r), in)
+	if err != nil {
+		a.toolError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
 func (a *api) undo(w http.ResponseWriter, r *http.Request) {
 	res, err := a.tools.UndoLast(r.Context(), call(r))
 	if err != nil {

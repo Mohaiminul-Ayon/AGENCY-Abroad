@@ -37,6 +37,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/profile/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Switches the PhD/Masters toggle (only for degree_mode "both"). Undoable. */
+        put: operations["setMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/actions/undo": {
         parameters: {
             query?: never;
@@ -57,14 +74,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Values are trimmed and deduplicated before validation. Countries are ISO 3166-1 alpha-2 codes. Interests are 0 (skipped) or 3-5. paper_links (DOI, ORCID iD or Google Scholar URL) are required when papers is "has" and forbidden otherwise. */
         ProfileInput: {
             /** @enum {string} */
             language: "en" | "bn";
-            countries?: string[];
-            department?: string;
+            countries: string[];
+            department: string;
             /** @enum {string} */
             degree_mode: "phd" | "ms" | "both";
-            intake?: string;
+            /** @description Season + year, e.g. "fall 2027" (case-insensitive); year from this year to +4 */
+            intake: string;
             nationality: string;
             cgpa?: number | null;
             cgpa_scale?: number | null;
@@ -72,6 +91,13 @@ export interface components {
             toefl?: number | null;
             gre?: number | null;
             interests?: string[];
+            /** @enum {string} */
+            papers: "unknown" | "none" | "has";
+            paper_links?: string[];
+        };
+        ModeInput: {
+            /** @enum {string} */
+            mode: "phd" | "ms";
         };
         Profile: {
             /** Format: uuid */
@@ -90,6 +116,14 @@ export interface components {
             toefl: number | null;
             gre: number | null;
             interests: string[];
+            /** @enum {string} */
+            papers: "unknown" | "none" | "has";
+            paper_links: string[];
+            /**
+             * @description Equals degree_mode unless that is "both"
+             * @enum {string}
+             */
+            active_mode: "phd" | "ms";
             /** Format: date-time */
             updated_at: string;
         };
@@ -184,6 +218,34 @@ export interface operations {
             };
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    setMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeInput"];
+            };
+        };
+        responses: {
+            /** @description The updated profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
             429: components["responses"]["Error"];
         };
     };

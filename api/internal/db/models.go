@@ -72,6 +72,9 @@ type Profile struct {
 	Gre         *int32    `json:"gre"`
 	Interests   []string  `json:"interests"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	Papers      string    `json:"papers"`
+	PaperLinks  []string  `json:"paper_links"`
+	ActiveMode  string    `json:"active_mode"`
 }
 
 type Run struct {

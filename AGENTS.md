@@ -124,7 +124,7 @@ cd web && pnpm test:e2e
 
 # db
 supabase migration new <name>
-supabase db push
+npx supabase db push --remote
 ```
 
 ---

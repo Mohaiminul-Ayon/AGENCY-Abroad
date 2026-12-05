@@ -5,6 +5,7 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -22,6 +23,16 @@ import (
 )
 
 const issuer = "https://test.supabase.co/auth/v1"
+
+// profileBody is a valid PUT /v1/profile body; extra is spliced in as more JSON fields.
+func profileBody(mode, extra string) string {
+	b := fmt.Sprintf(`{"language":"en","countries":["DE"],"department":"CSE","degree_mode":%q,"intake":"fall %d","nationality":"Bangladesh","papers":"unknown"`,
+		mode, time.Now().Year()+1)
+	if extra != "" {
+		b += "," + extra
+	}
+	return b + "}"
+}
 
 type harness struct {
 	srv  *httptest.Server
@@ -112,7 +123,7 @@ func TestUsersAreIsolated(t *testing.T) {
 	alice := h.token(t, func(c *jwt.RegisteredClaims) { c.Subject = "alice" })
 	bob := h.token(t, func(c *jwt.RegisteredClaims) { c.Subject = "bob" })
 
-	code, _ := h.do(t, "PUT", "/v1/profile", alice, `{"language":"en","degree_mode":"phd","nationality":"Bangladesh"}`)
+	code, _ := h.do(t, "PUT", "/v1/profile", alice, profileBody("phd", ""))
 	require.Equal(t, 200, code)
 
 	code, _ = h.do(t, "GET", "/v1/profile", bob, "")
@@ -144,14 +155,14 @@ func TestProfileFlow(t *testing.T) {
 	code, _ := h.do(t, "GET", "/v1/profile", tok, "")
 	assert.Equal(t, 404, code)
 
-	code, body := h.do(t, "PUT", "/v1/profile", tok, `{"language":"en","degree_mode":"phd","nationality":"Bangladesh","hacker":true}`)
+	code, body := h.do(t, "PUT", "/v1/profile", tok, profileBody("phd", `"hacker":true`))
 	assert.Equal(t, 400, code, "unknown fields rejected")
 	assert.Contains(t, body["error"], "unknown field")
 
-	code, _ = h.do(t, "PUT", "/v1/profile", tok, `{"language":"xx","degree_mode":"phd","nationality":"Bangladesh"}`)
+	code, _ = h.do(t, "PUT", "/v1/profile", tok, strings.Replace(profileBody("phd", ""), `"en"`, `"xx"`, 1))
 	assert.Equal(t, 400, code, "validation error")
 
-	code, body = h.do(t, "PUT", "/v1/profile", tok, `{"language":"en","degree_mode":"both","nationality":"Bangladesh","ielts":7}`)
+	code, body = h.do(t, "PUT", "/v1/profile", tok, profileBody("both", `"ielts":7`))
 	require.Equal(t, 200, code)
 	assert.Equal(t, "user-1", body["user_id"], "user id comes from the JWT")
 	assert.Equal(t, "user", h.fake.Activity[0].Actor)
@@ -165,4 +176,26 @@ func TestProfileFlow(t *testing.T) {
 
 	code, _ = h.do(t, "POST", "/v1/actions/undo", tok, "")
 	assert.Equal(t, 404, code, "nothing left to undo")
+}
+
+func TestModeEndpoint(t *testing.T) {
+	h := newHarness(t)
+	tok := h.token(t, nil)
+
+	code, _ := h.do(t, "PUT", "/v1/profile/mode", tok, `{"mode":"ms"}`)
+	assert.Equal(t, 404, code, "no profile yet")
+
+	code, _ = h.do(t, "PUT", "/v1/profile", tok, profileBody("both", ""))
+	require.Equal(t, 200, code)
+
+	code, _ = h.do(t, "PUT", "/v1/profile/mode", tok, `{"mode":"ms","extra":1}`)
+	assert.Equal(t, 400, code, "unknown fields rejected")
+
+	code, body := h.do(t, "PUT", "/v1/profile/mode", tok, `{"mode":"ms"}`)
+	require.Equal(t, 200, code)
+	assert.Equal(t, "ms", body["active_mode"])
+
+	code, body = h.do(t, "POST", "/v1/actions/undo", tok, "")
+	require.Equal(t, 200, code)
+	assert.Equal(t, "set_mode", body["action"])
 }
