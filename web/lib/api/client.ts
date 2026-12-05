@@ -2,7 +2,7 @@ import createClient from "openapi-fetch";
 import type { z } from "zod";
 import { createClient as createSupabase } from "@/lib/supabase/client";
 import type { paths } from "./schema";
-import { HealthSchema, ProfileSchema, UndoSchema } from "./schemas";
+import { HealthSchema, ProfileSchema, UndoSchema, type Mode, type ProfileInput } from "./schemas";
 
 /** Typed client for the Go API. Every request carries the Supabase access token. */
 export const api = createClient<paths>({ baseUrl: process.env.NEXT_PUBLIC_API_URL });
@@ -39,4 +39,7 @@ function parse<S extends z.ZodType>(schema: S, { data, error, response }: Result
 
 export const getHealth = async () => parse(HealthSchema, await api.GET("/healthz"));
 export const getProfile = async () => parse(ProfileSchema, await api.GET("/v1/profile"));
+export const updateProfile = async (body: ProfileInput) =>
+  parse(ProfileSchema, await api.PUT("/v1/profile", { body }));
+export const setMode = async (mode: Mode) => parse(ProfileSchema, await api.PUT("/v1/profile/mode", { body: { mode } }));
 export const undoLastAction = async () => parse(UndoSchema, await api.POST("/v1/actions/undo"));

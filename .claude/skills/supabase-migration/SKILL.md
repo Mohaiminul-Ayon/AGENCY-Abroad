@@ -16,4 +16,4 @@ description: Use for any database schema change — new tables/columns/indexes, 
 4. pgvector (M2+): `create extension if not exists vector with schema extensions;`, `embedding extensions.vector(768)`, HNSW index with `vector_cosine_ops`.
 5. Add queries in `api/internal/db/queries/*.sql`, then `cd api && sqlc generate`. Select explicit columns when a table has a vector column.
 6. Update `dbtest.Fake` for any new query a tool uses.
-7. Apply: `supabase db push` (remote) after `supabase link`. Purge-heavy tables need a cleanup plan (500 MB free limit).
+7. Apply: `npx supabase db push --remote` (without `--remote` the CLI targets a local Docker DB) after `supabase link`. Purge-heavy tables need a cleanup plan (500 MB free limit).

@@ -10,7 +10,7 @@ Quality bar: feel as fast and calm as Linear, Raycast and the Vercel dashboard. 
 
 1. **Clarity over decoration.** Deadlines, money and match scores must be readable at a glance.
 2. **Calm, focused, hopeful.** Applying abroad is stressful; the UI should feel organized and encouraging, not noisy.
-3. **Mobile-first.** Design at 375px first, then scale up.
+3. **Mobile-first, desktop-complete.** Design at 375px first, then give desktop (≥1024px) its own layout: sidebar, multi-column content, split screens. Never ship a stretched phone column. The app is an installable PWA (desktop window + home-screen app). Playwright runs every test at phone (Pixel 7) and desktop (1440×900) widths.
 4. **Motion with purpose.** Animate to show change, hierarchy or feedback, never just to impress.
 5. **Bilingual by default.** Every layout must work in বাংলা and English (Bangla text is taller/longer).
 6. **Trust signals everywhere.** Source link, "last verified", confidence badge.
@@ -102,7 +102,7 @@ Install notes:
 
 ```
 ┌─────────────────────────────────────────┐
-│ Agent Abroad  [🔵 PhD | 🟣 Masters]  🔔 👤 │  ← toggle only if mode = both
+│ Agent Abroad  [🔵 PhD | 🟣 Masters]  🔔 👤 │  ← toggle only if mode = both; language + sign-out live in Profile (👤)
 ├─────────────────────────────────────────┤
 │ Today's tasks card                      │
 │ Feed / screen content                   │

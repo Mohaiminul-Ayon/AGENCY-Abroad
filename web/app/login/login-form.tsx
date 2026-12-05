@@ -46,7 +46,8 @@ export function LoginForm() {
 
   return (
     <m.div variants={container} initial="hidden" animate="show" className="w-full max-w-sm">
-      <m.header variants={fadeUp} className="mb-8 flex flex-col items-center gap-3 text-center">
+      {/* The desktop hero already shows the logo and pitch. */}
+      <m.header variants={fadeUp} className="mb-8 flex flex-col items-center gap-3 text-center lg:hidden">
         <Logo className="text-2xl" />
         <p className="max-w-xs text-sm text-balance text-muted-foreground">{tApp("tagline")}</p>
       </m.header>

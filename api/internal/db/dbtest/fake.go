@@ -57,8 +57,21 @@ func (f *Fake) UpsertProfile(_ context.Context, a db.UpsertProfileParams) (db.Pr
 		UserID: a.UserID, Language: a.Language, Countries: a.Countries, Department: a.Department,
 		DegreeMode: a.DegreeMode, Intake: a.Intake, Nationality: a.Nationality, Cgpa: a.Cgpa,
 		CgpaScale: a.CgpaScale, Ielts: a.Ielts, Toefl: a.Toefl, Gre: a.Gre,
-		Interests: a.Interests, UpdatedAt: time.Now().UTC(),
+		Interests: a.Interests, Papers: a.Papers, PaperLinks: a.PaperLinks, ActiveMode: a.ActiveMode,
+		UpdatedAt: time.Now().UTC(),
 	}
+	f.Profiles[a.UserID] = p
+	return p, nil
+}
+
+func (f *Fake) SetActiveMode(_ context.Context, a db.SetActiveModeParams) (db.Profile, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, ok := f.Profiles[a.UserID]
+	if !ok {
+		return p, pgx.ErrNoRows
+	}
+	p.ActiveMode, p.UpdatedAt = a.ActiveMode, time.Now().UTC()
 	f.Profiles[a.UserID] = p
 	return p, nil
 }

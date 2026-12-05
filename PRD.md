@@ -54,7 +54,7 @@
 
 ## 4. User
 
-**Primary (and only) user:** Me. A Bangladeshi student applying abroad for PhD and/or Masters, comfortable with tech, prefers Bangla + English, wants minimal manual work.
+**Users:** anyone who signs up with Google (PRD v0.2). **Primary persona:** a Bangladeshi student applying abroad for PhD and/or Masters, comfortable with tech, prefers Bangla + English, wants minimal manual work.
 
 ---
 
@@ -345,7 +345,7 @@ Order of preference: **API → RSS → scrape**. Never scrape Google Scholar.
 - **Reliability:** source health dashboard; LLM fallback on 429; Supabase kept active by the daily job.
 - **Performance:** feed first paint < 2s on mobile 4G; Lighthouse ≥ 90.
 - **Accessibility:** keyboard navigable, `prefers-reduced-motion` respected, WCAG AA contrast.
-- **Mobile-first PWA**, dark mode default.
+- **Responsive web app** (phone + desktop layouts), installable as a **PWA** (desktop window, phone home screen); dark mode default.
 
 ---
 

@@ -15,7 +15,9 @@ const hindSiliguri = Hind_Siliguri({
 
 export const metadata: Metadata = {
   title: "Agent Abroad",
-  description: "Personal AI study-abroad assistant",
+  applicationName: "Agent Abroad",
+  description: "AI study-abroad assistant: funded PhD/Masters, scholarships, fee waivers and professor matching.",
+  appleWebApp: { capable: true, title: "Agent Abroad", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
