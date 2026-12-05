@@ -1,0 +1,43 @@
+{
+  "app": {
+    "name": "AYON",
+    "tagline": "Find the right professor, the right funding, and the right deadline."
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Use the Google account this app belongs to.",
+    "google": "Continue with Google",
+    "redirecting": "Opening Google…",
+    "error": "Couldn't start Google sign-in. Try again.",
+    "errorLink": "Sign-in didn't finish. Use the Google account added in Supabase, then try again."
+  },
+  "header": {
+    "language": "Language",
+    "theme": "Toggle theme",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "welcome": "Welcome back",
+    "status": {
+      "title": "System status",
+      "api": "API",
+      "ok": "Healthy",
+      "down": "Unreachable",
+      "retry": "Retry"
+    },
+    "profile": {
+      "title": "Your profile",
+      "emptyTitle": "No profile yet",
+      "emptyBody": "Tell AYON your field, scores and target intake to unlock matching.",
+      "start": "Start onboarding",
+      "soon": "Coming in M1",
+      "error": "Couldn't load your profile.",
+      "mode": "Program",
+      "intake": "Intake",
+      "countries": "Countries",
+      "undo": "Undo last change",
+      "undone": "Undone: {action}",
+      "nothingToUndo": "Nothing to undo"
+    }
+  }
+}

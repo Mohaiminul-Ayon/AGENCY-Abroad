@@ -114,7 +114,7 @@ Project skills to create and maintain in `/.claude/skills/<name>/SKILL.md`:
 | `professor-matching` | OpenAlex/Semantic Scholar fetch, ID disambiguation, embeddings, scoring |
 | `email-drafting` | Cold email prompts, tone, personalization checks, confirm flow |
 | `api-contract` | Updating `openapi.yaml` and regenerating the web client |
-| `frontend-design` | Any UI work, following `design.md` (shadcn, Magic UI, Motion, GSAP) |
+| `frontend-design` | Any UI work, following `design.md` (shadcn, Magic UI, Motion, dnd-kit) |
 | `i18n` | Adding strings, bn/en parity, what must never be translated |
 | `testing` | Go tests, Vitest, Playwright |
 | `evals-observability` | Adding logs/metrics, eval cases, scoring components, prompt versions, improvement-loop actions (PRD F16) |

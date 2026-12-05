@@ -27,7 +27,7 @@ Then:
    - golangci-lint config, table-driven test example
    Frontend (/web, Next.js):
    - Next.js (App Router, TypeScript strict) with pnpm
-   - Tailwind + shadcn/ui init, Magic UI registry, motion, gsap + @gsap/react
+   - Tailwind + shadcn/ui init, Magic UI registry, motion, @dnd-kit/core + @dnd-kit/sortable, web/lib/motion.ts tokens
    - design tokens from design.md (colors, fonts incl. Hind Siliguri, radius, dark mode default)
    - next-intl with bn.json / en.json
    - typed API client generated from api/openapi.yaml + TanStack Query

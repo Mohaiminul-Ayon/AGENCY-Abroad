@@ -323,7 +323,7 @@ Order of preference: **API → RSS → scrape**. Never scrape Google Scholar.
 
 | Layer | Choice |
 |---|---|
-| Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Magic UI + Motion (Framer Motion) + GSAP. UI only, no business logic |
+| Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Magic UI + Motion (Framer Motion) + dnd-kit. UI only, no business logic |
 | **Backend** | **Go**: chi router, pgx + sqlc, pgvector-go, slog. Owns all business logic, the tool layer and the chat agent |
 | API contract | OpenAPI (`api/openapi.yaml`) → generated typed TS client |
 | Hosting | Vercel (Hobby): web project + Go API project (Go runtime). Fallback: Render / Cloud Run |

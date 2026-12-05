@@ -52,7 +52,7 @@ AYON is a personal AI study-abroad assistant: daily PhD/Masters/Scholarship feed
 
 ### Frontend (`/web`)
 - **Next.js** (App Router) + **TypeScript strict** + **pnpm**
-- **Tailwind CSS** + **shadcn/ui** + **Magic UI** + **Motion** (`motion/react`) + **GSAP** → rules in `design.md`
+- **Tailwind CSS** + **shadcn/ui** + **Magic UI** + **Motion** (`motion/react`, the only animation library; no GSAP) + **dnd-kit** (kanban drag) → rules in `design.md`. Motion tokens live in `web/lib/motion.ts`
 - **next-intl** (bn/en), **Zod** for parsing API responses, **TanStack Query** for server state
 - Typed API client generated from the Go API's **OpenAPI** spec (`api/openapi.yaml`)
 - Tests: **Vitest** (units), **Playwright** (critical e2e flows)

@@ -1,6 +1,8 @@
 # design.md — AYON UI/UX Design System
 
-Rules for every UI in AYON. Built with **shadcn/ui** (base), **Magic UI** (highlights), **Motion** (`motion/react`, formerly Framer Motion) for micro-interactions, and **GSAP** for scroll and timeline storytelling, on **Tailwind CSS**.
+Rules for every UI in AYON. Built with **shadcn/ui** (base), **Magic UI** (highlights), **Motion** (`motion/react`, formerly Framer Motion) as the **only** animation system (micro-interactions, layout, shared-element and scroll-linked), and **dnd-kit** for drag-and-drop, on **Tailwind CSS**.
+
+Quality bar: feel as fast and calm as Linear, Raycast and the Vercel dashboard. Study them for spacing, density and keyboard-first use.
 
 ---
 
@@ -25,8 +27,8 @@ Rules for every UI in AYON. Built with **shadcn/ui** (base), **Magic UI** (highl
 | `--card` | Cards | `#12151C` | `#FFFFFF` |
 | `--foreground` | Main text | `#E8EAF0` | `#0F1115` |
 | `--muted-foreground` | Secondary text | `#8A90A2` | `#5B6172` |
-| `--primary` | Brand (actions, focus) | `#6C7BFF` (indigo) | `#4F5BEB` |
-| `--accent` | Highlights | `#22D3B6` (teal) | `#0EA5A0` |
+| `--primary` | Brand (actions, focus). Text on it: dark `#0B0D12` in dark mode (white fails AA) | `#6C7BFF` (indigo) | `#4F5BEB` |
+| `--highlight` | Brand highlights (teal). shadcn's `--accent` stays a subtle hover surface | `#22D3B6` | `#0EA5A0` |
 | `--success` | Free / eligible / positive | `#22C55E` | `#16A34A` |
 | `--warning` | Conditional / unclear / soon | `#F5B83D` | `#D97706` |
 | `--destructive` | None / expired / negative | `#F05252` | `#DC2626` |
@@ -59,27 +61,40 @@ Rules for every UI in AYON. Built with **shadcn/ui** (base), **Magic UI** (highl
 |---|---|---|
 | **shadcn/ui** | All base components: Button, Card, Badge, Tabs, Dialog, Sheet, Drawer, Command, Form, Input, Select, Table, Tooltip, Toast (Sonner), Skeleton, Progress, ScrollArea, Toggle Group | — (default choice) |
 | **Magic UI** | A few "delight" moments: `NumberTicker` (savings, match %), `AnimatedList` (new feed items), `BorderBeam` (top-match card), `ShimmerButton` (primary CTA in onboarding), `Confetti` (positive reply / acceptance), `AnimatedCircularProgressBar` (match score), `BlurFade` (section entrance) | Everyday components, data tables, forms |
-| **Motion** (`motion/react`) | Micro-interactions: hover/tap, layout animations (`layout`, `AnimatePresence`), favourite heart pop, card expand (requirements), tab/mode switch, drag in the pipeline board, toast/chat message entrance | Long scroll-driven sequences |
-| **GSAP** (+ ScrollTrigger) | Roadmap timeline (scroll-linked progress line, stagger of milestones), onboarding intro sequence, landing/hero (if any) | Simple hovers or state changes (use Motion) |
+| **Motion** (`motion/react`) | All animation: hover/tap, layout animations (`layout`, `AnimatePresence`), shared-element transitions (`layoutId`), favourite heart pop, card expand (requirements), tab/mode switch, toast/chat message entrance, scroll-linked roadmap line (`useScroll` + `useTransform`), onboarding intro | Drag-and-drop logic (use dnd-kit) |
+| **dnd-kit** (`@dnd-kit/core`, `@dnd-kit/sortable`) | Favourites kanban: drag cards within and **between** columns, keyboard + touch sensors, accessible announcements | Animation (Motion handles the `layout` animation of dropped cards) |
 
-**Budget rule:** max **one Magic UI highlight per screen** and **one GSAP sequence per page**. If in doubt, leave it out.
+**Budget rule:** max **one Magic UI highlight per screen** and **one scroll-linked or timeline sequence per page**. If in doubt, leave it out.
 
 Install notes:
 - shadcn: `pnpm dlx shadcn@latest init`, then `add` components as needed.
 - Magic UI components are added through the shadcn registry (see magicui.design docs); they live in `/components/magicui`.
 - Motion: `pnpm add motion` → `import { motion, AnimatePresence } from "motion/react"`.
-- GSAP: `pnpm add gsap @gsap/react` → use the `useGSAP()` hook for cleanup; register `ScrollTrigger` once.
+- dnd-kit: `pnpm add @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities`.
+- No GSAP: Motion covers scroll-linked and timeline animation, so we keep one animation system (smaller bundle, no conflicts). Motion's `Reorder` is single-axis only; never use it for the multi-column board.
 
 ---
 
 ## 4. Motion rules
 
-- **Durations:** micro 120–180ms · standard 200–300ms · large/layout 350–500ms. Nothing over 600ms except the GSAP roadmap.
+- **One source of truth:** every duration, easing, spring and stagger lives in `web/lib/motion.ts` (e.g. `spring.tap`, `duration.micro`, `stagger.list`, plus shared `variants` such as `fadeUp`). Components import from it; no inline magic numbers.
+- **Durations:** micro 120–180ms · standard 200–300ms · large/layout 350–500ms. Nothing over 600ms except the roadmap scroll sequence.
 - **Easing:** Motion spring `{ type: "spring", stiffness: 400, damping: 30 }` for taps; `easeOut` for entrances; `easeInOut` for layout.
 - **Stagger:** 40–60ms between list items, max 8 items animated (the rest appear instantly).
-- **Reduced motion:** wrap with `useReducedMotion()` (Motion) and `gsap.matchMedia()` with `(prefers-reduced-motion: reduce)` → disable transforms, keep opacity fades ≤ 150ms.
+- **Reduced motion:** set `<MotionConfig reducedMotion="user">` once at the root and use `useReducedMotion()` for custom cases → disable transforms, keep opacity fades ≤ 150ms.
 - Never animate layout-shifting properties on scroll; animate `transform` and `opacity` only.
 - Animations must never block interaction or delay data.
+
+### 4.1 Shared-element transitions (signature effect)
+- Feed card → Detail page: the university name, title and match ring morph into the Detail sticky header. Use Motion `layoutId` (keyed by post id) within the same layout, or React `<ViewTransition>` across routes (built into React 19.3 / Next.js 16, no flag needed).
+- Also: favourite card → Detail, professor row → email generator header, chat tool card → the item it created.
+- Duration 350–450ms, `easeInOut`; falls back to a simple fade with reduced motion.
+
+### 4.2 Perceived speed is part of the animation
+- **Optimistic updates** for favourite, status change and checklist ticks (TanStack Query `onMutate` + rollback on error with a toast).
+- **Prefetch** on hover/focus/viewport (`<Link prefetch>`, `queryClient.prefetchQuery`) so detail pages open instantly.
+- **Stream** chat tokens; tool calls render as cards that change state in place (pending: "Searching professors…" shimmer → done: result card) using `layout` + `AnimatePresence mode="popLayout"`.
+- Skeletons match the final layout so content swaps in without shifting.
 
 ---
 
@@ -133,11 +148,12 @@ Title (2 lines max)
 - Savings summary uses Magic UI `NumberTicker` (USD + BDT).
 
 ### 6.4 Favourites pipeline
-- Mobile: segmented `Tabs` per status. Desktop: kanban columns with Motion drag (`Reorder` / drag + `layout`).
+- Mobile: segmented `Tabs` per status (long-press a card → move to a status via a `Drawer`). Desktop: kanban columns with **dnd-kit** (`DndContext` + one `SortableContext` per column, `DragOverlay` for the lifted card), Motion `layout` for cards settling into place.
+- Keyboard drag (dnd-kit `KeyboardSensor`) and screen-reader announcements are required. Dropping into a column runs `update_status` optimistically.
 - Card shows countdown + checklist progress (`Progress`).
 
 ### 6.5 Detail page
-- Sticky header: university + program + deadline countdown.
+- Sticky header: university + program + deadline countdown. It is the target of the feed card's shared-element transition (§4.1).
 - shadcn `Tabs` or anchored sections: Overview · Deadlines · Fee & Waiver · Requirements · Professors · Scholarships · Notes.
 - **Professor row:** avatar initials, name, match `AnimatedCircularProgressBar` (small), latest paper link, grant/position badges, email (copy button), `Write email` button.
 
@@ -154,7 +170,7 @@ Title (2 lines max)
 - Positive reply → Magic UI `Confetti` (once).
 
 ### 6.8 Roadmap
-- Vertical timeline; GSAP ScrollTrigger draws the progress line as you scroll, milestones stagger in.
+- Vertical timeline; Motion `useScroll({ target })` + `useTransform` drives `scaleY` on the progress line as you scroll; milestones stagger in with `whileInView` (once).
 - Done items: check animation (Motion). Overdue: destructive.
 
 ### 6.9 Chat bar & agent messages
@@ -166,7 +182,7 @@ Title (2 lines max)
 
 ### 6.10 Onboarding
 - One question per screen, progress bar on top, big tap targets.
-- GSAP intro sequence on the first screen only (logo + tagline, ≤ 1.5s, skippable).
+- Motion intro sequence (`useAnimate` timeline) on the first screen only (logo + tagline, ≤ 1.5s, skippable).
 - Primary CTA: Magic UI `ShimmerButton`. Language picker first.
 
 ### 6.11 Health page (`/health`)
@@ -224,7 +240,7 @@ Every view must design:
 
 ## 10. Performance
 
-- Lazy-load GSAP and heavy Magic UI components (`next/dynamic`) only on pages that use them.
+- Lazy-load dnd-kit and heavy Magic UI components (`next/dynamic`); use Motion's `LazyMotion` + `m` components with `domAnimation` (load `domMax` only where `layout`/drag is needed) only on pages that use them.
 - Animations: `transform`/`opacity` only; `will-change` sparingly.
 - Images via `next/image`; university logos optional and cached.
 - Lighthouse mobile ≥ 90 (Performance, Accessibility).
