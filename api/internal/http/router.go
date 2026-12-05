@@ -19,13 +19,11 @@ type Deps struct {
 	Tools   *tools.Service
 	Keyfunc jwt.Keyfunc
 	Issuer  string
-	Emails  []string // allowed account emails (lowercased)
 	Origins []string
 	Log     *slog.Logger
 }
 
-// NewRouter wires middleware and routes. Every /v1 route requires a valid Supabase JWT
-// whose email is on the allow-list.
+// NewRouter wires middleware and routes. Every /v1 route requires a valid Supabase JWT.
 func NewRouter(d Deps) http.Handler {
 	a := &api{tools: d.Tools, log: d.Log}
 	r := chi.NewRouter()
@@ -39,8 +37,6 @@ func NewRouter(d Deps) http.Handler {
 			AllowedHeaders: []string{"Authorization", "Content-Type"},
 			MaxAge:         600,
 		}),
-		// One global bucket: single-user app, and it cannot be bypassed by spoofed IP headers.
-		httprate.LimitBy(120, time.Minute, httprate.Key("*")),
 	)
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -48,7 +44,12 @@ func NewRouter(d Deps) http.Handler {
 	})
 
 	r.Route("/v1", func(r chi.Router) {
-		r.Use(Auth(d.Keyfunc, d.Issuer, d.Emails))
+		r.Use(Auth(d.Keyfunc, d.Issuer))
+		// Per-user bucket keyed by the verified user id: one busy user can't slow the others,
+		// and it can't be dodged with spoofed IP headers.
+		r.Use(httprate.LimitBy(120, time.Minute, func(r *http.Request) (string, error) {
+			return UserID(r.Context()), nil
+		}))
 		r.Get("/profile", a.getProfile)
 		r.Put("/profile", a.putProfile)
 		r.Post("/actions/undo", a.undo)

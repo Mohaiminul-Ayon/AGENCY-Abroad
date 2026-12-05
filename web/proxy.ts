@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// /privacy and /terms are linked from Google's OAuth consent screen, so they must work signed out.
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/terms"];
 
 // Refreshes the Supabase session cookie and sends signed-out visitors to /login.
 // This is an optimistic check for UX; the Go API verifies the JWT on every request.

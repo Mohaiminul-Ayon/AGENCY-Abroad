@@ -21,10 +21,7 @@ import (
 	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/tools"
 )
 
-const (
-	issuer = "https://test.supabase.co/auth/v1"
-	owner  = "owner@example.com"
-)
+const issuer = "https://test.supabase.co/auth/v1"
 
 type harness struct {
 	srv  *httptest.Server
@@ -41,7 +38,6 @@ func newHarness(t *testing.T) *harness {
 		Tools:   tools.New(fake),
 		Keyfunc: func(*jwt.Token) (any, error) { return &key.PublicKey, nil },
 		Issuer:  issuer,
-		Emails:  []string{owner},
 		Origins: []string{"http://localhost:3000"},
 		Log:     slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
@@ -50,14 +46,11 @@ func newHarness(t *testing.T) *harness {
 	return &harness{srv: srv, key: key, fake: fake}
 }
 
-func (h *harness) token(t *testing.T, edit func(*supabaseClaims)) string {
+func (h *harness) token(t *testing.T, edit func(*jwt.RegisteredClaims)) string {
 	t.Helper()
-	c := &supabaseClaims{
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject: "user-1", Issuer: issuer, Audience: jwt.ClaimStrings{"authenticated"},
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
-		},
-		Email: owner,
+	c := &jwt.RegisteredClaims{
+		Subject: "user-1", Issuer: issuer, Audience: jwt.ClaimStrings{"authenticated"},
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 	}
 	if edit != nil {
 		edit(c)
@@ -97,10 +90,10 @@ func TestAuth(t *testing.T) {
 	}{
 		{"missing", ""},
 		{"garbage", "not-a-jwt"},
-		{"expired", h.token(t, func(c *supabaseClaims) { c.ExpiresAt = jwt.NewNumericDate(time.Now().Add(-time.Hour)) })},
-		{"wrong issuer", h.token(t, func(c *supabaseClaims) { c.Issuer = "https://evil.example/auth/v1" })},
-		{"wrong audience", h.token(t, func(c *supabaseClaims) { c.Audience = jwt.ClaimStrings{"anon"} })},
-		{"no subject", h.token(t, func(c *supabaseClaims) { c.Subject = "" })},
+		{"expired", h.token(t, func(c *jwt.RegisteredClaims) { c.ExpiresAt = jwt.NewNumericDate(time.Now().Add(-time.Hour)) })},
+		{"wrong issuer", h.token(t, func(c *jwt.RegisteredClaims) { c.Issuer = "https://evil.example/auth/v1" })},
+		{"wrong audience", h.token(t, func(c *jwt.RegisteredClaims) { c.Audience = jwt.ClaimStrings{"anon"} })},
+		{"no subject", h.token(t, func(c *jwt.RegisteredClaims) { c.Subject = "" })},
 		{"HS256 not allowed", func() string {
 			s, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "x", Issuer: issuer}).SignedString([]byte("secret"))
 			return s
@@ -114,28 +107,34 @@ func TestAuth(t *testing.T) {
 	}
 }
 
-func TestAuthEmailAllowList(t *testing.T) {
+func TestUsersAreIsolated(t *testing.T) {
 	h := newHarness(t)
-	cases := []struct {
-		name  string
-		email string
-		want  int
-	}{
-		{"owner", owner, http.StatusNotFound}, // passes auth; no profile yet
-		{"case and spaces ignored", " Owner@Example.COM ", http.StatusNotFound},
-		{"other account", "someone@example.com", http.StatusForbidden},
-		{"no email claim", "", http.StatusForbidden},
+	alice := h.token(t, func(c *jwt.RegisteredClaims) { c.Subject = "alice" })
+	bob := h.token(t, func(c *jwt.RegisteredClaims) { c.Subject = "bob" })
+
+	code, _ := h.do(t, "PUT", "/v1/profile", alice, `{"language":"en","degree_mode":"phd","nationality":"Bangladesh"}`)
+	require.Equal(t, 200, code)
+
+	code, _ = h.do(t, "GET", "/v1/profile", bob, "")
+	assert.Equal(t, 404, code, "bob can't see alice's profile")
+	code, _ = h.do(t, "POST", "/v1/actions/undo", bob, "")
+	assert.Equal(t, 404, code, "bob can't undo alice's change")
+	code, _ = h.do(t, "GET", "/v1/profile", alice, "")
+	assert.Equal(t, 200, code, "alice's profile is untouched")
+}
+
+func TestRateLimitIsPerUser(t *testing.T) {
+	h := newHarness(t)
+	busy := h.token(t, func(c *jwt.RegisteredClaims) { c.Subject = "busy" })
+	for range 120 {
+		h.do(t, "GET", "/v1/profile", busy, "")
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			tok := h.token(t, func(c *supabaseClaims) { c.Email = tc.email })
-			code, body := h.do(t, "GET", "/v1/profile", tok, "")
-			assert.Equal(t, tc.want, code)
-			if tc.want == http.StatusForbidden {
-				assert.Equal(t, "account not allowed", body["error"])
-			}
-		})
-	}
+	code, _ := h.do(t, "GET", "/v1/profile", busy, "")
+	assert.Equal(t, http.StatusTooManyRequests, code)
+
+	other := h.token(t, func(c *jwt.RegisteredClaims) { c.Subject = "other" })
+	code, _ = h.do(t, "GET", "/v1/profile", other, "")
+	assert.Equal(t, 404, code, "another user still gets through")
 }
 
 func TestProfileFlow(t *testing.T) {

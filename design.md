@@ -1,6 +1,6 @@
-# design.md — AYON UI/UX Design System
+# design.md — Agent Abroad UI/UX Design System
 
-Rules for every UI in AYON. Built with **shadcn/ui** (base), **Magic UI** (highlights), **Motion** (`motion/react`, formerly Framer Motion) as the **only** animation system (micro-interactions, layout, shared-element and scroll-linked), and **dnd-kit** for drag-and-drop, on **Tailwind CSS**.
+Rules for every UI in Agent Abroad. Built with **shadcn/ui** (base), **Magic UI** (highlights), **Motion** (`motion/react`, formerly Framer Motion) as the **only** animation system (micro-interactions, layout, shared-element and scroll-linked), and **dnd-kit** for drag-and-drop, on **Tailwind CSS**.
 
 Quality bar: feel as fast and calm as Linear, Raycast and the Vercel dashboard. Study them for spacing, density and keyboard-first use.
 
@@ -102,13 +102,13 @@ Install notes:
 
 ```
 ┌─────────────────────────────────────────┐
-│ AYON          [🔵 PhD | 🟣 Masters]  🔔 👤 │  ← toggle only if mode = both
+│ Agent Abroad  [🔵 PhD | 🟣 Masters]  🔔 👤 │  ← toggle only if mode = both
 ├─────────────────────────────────────────┤
 │ Today's tasks card                      │
 │ Feed / screen content                   │
 │                                         │
 ├─────────────────────────────────────────┤
-│ 💬 Ask AYON… (chat bar, always visible) │
+│ 💬 Ask Agent Abroad… (always visible)   │
 ├─────────────────────────────────────────┤
 │ 🏠 Feed  🎓 Scholarships  ❤️ Favs  📧 Tracker  👤 Profile │  ← mobile bottom nav
 └─────────────────────────────────────────┘

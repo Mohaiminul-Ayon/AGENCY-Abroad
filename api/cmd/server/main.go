@@ -1,4 +1,4 @@
-// Command server runs the AYON HTTP API locally (or on any long-running host).
+// Command server runs the Agent Abroad HTTP API locally (or on any long-running host).
 package main
 
 import (

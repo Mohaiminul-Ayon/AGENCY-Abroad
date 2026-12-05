@@ -1,4 +1,4 @@
-# AYON
+# Agent Abroad
 
 Personal AI study-abroad assistant. Spec: [PRD.md](PRD.md) · Rules: [AGENTS.md](AGENTS.md) · UI: [design.md](design.md)
 
@@ -16,16 +16,15 @@ supabase/   SQL migrations + local config
 
 **Supabase** ([supabase.com](https://supabase.com), free plan; pick the Singapore region, closest to Bangladesh):
 1. Create a project and save the database password.
-2. **Authentication → Users → Add user**: add your Gmail address (Auto Confirm on). Sign-in is Google only, and Supabase links your Google login to this user by email.
-3. **Google sign-in**:
-   - In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services**. Set up the OAuth consent screen with user type **External** and add yourself as a test user. Then **Credentials → Create credentials → OAuth client ID → Web application**.
-   - Authorized JavaScript origins: `http://localhost:3000` and `https://ayon.vercel.app`.
+2. **Google sign-in**:
+   - In [Google Cloud Console](https://console.cloud.google.com/), open **APIs & Services**. Set up the OAuth consent screen with user type **External**. While it is in "Testing", only the test users you list can sign in; click **Publish app** to let anyone in (the basic email/profile scopes need no Google review). Then **Credentials → Create credentials → OAuth client ID → Web application**.
+   - Authorized JavaScript origins: `http://localhost:3000` and `https://ayon-abroad-agency.vercel.app`.
    - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase shows this exact URL on its Google provider page).
    - In Supabase, open **Authentication → Sign In / Providers → Google**: enable it and paste the Client ID and Client Secret.
-4. **Authentication → Sign In / Providers**: turn off "Allow new users to sign up", so no other Google account can create a user. Do this only after step 2.
-5. **Authentication → URL Configuration**: Site URL `http://localhost:3000`. Redirect URLs: `http://localhost:3000/auth/callback` and `https://ayon.vercel.app/auth/callback`.
-6. **Project Settings → JWT Keys**: the current signing key must be asymmetric (ECC P-256 or RSA). New projects already use one. Older projects with only a "legacy JWT secret" must rotate to a new key here, because the Go API rejects HS256 tokens.
-7. Apply the schema:
+3. **Authentication → Sign In / Providers**: keep "Allow new users to sign up" **on**. Anyone with a Google account can create an account; each user only ever sees their own data (RLS + the API filters by user id).
+4. **Authentication → URL Configuration**: Site URL `http://localhost:3000`. Redirect URLs: `http://localhost:3000/auth/callback` and `https://ayon-abroad-agency.vercel.app/auth/callback`.
+5. **Project Settings → JWT Keys**: the current signing key must be asymmetric (ECC P-256 or RSA). New projects already use one. Older projects with only a "legacy JWT secret" must rotate to a new key here, because the Go API rejects HS256 tokens.
+6. Apply the schema:
    ```bash
    npx supabase login
    npx supabase link --project-ref <project-ref>
@@ -33,7 +32,7 @@ supabase/   SQL migrations + local config
    ```
 
 **Env files** (never commit them):
-- `api/.env` from [api/.env.example](api/.env.example). Use `DATABASE_URL` = **session pooler** (Connect → Session pooler, host `aws-…pooler.supabase.com`, port 5432). Don't use the direct `db.<ref>.supabase.co` address: it is IPv6-only and fails on most home networks. `SUPABASE_URL` = project URL. `ALLOWED_EMAILS` = your Gmail (required: the API returns 403 for any other signed-in account).
+- `api/.env` from [api/.env.example](api/.env.example). Use `DATABASE_URL` = **session pooler** (Connect → Session pooler, host `aws-…pooler.supabase.com`, port 5432). Don't use the direct `db.<ref>.supabase.co` address: it is IPv6-only and fails on most home networks. `SUPABASE_URL` = project URL.
 - `web/.env.local` from [web/.env.example](web/.env.example). Use the project URL + the **publishable** key (`sb_publishable_…`).
 
 ## 2. Run locally
@@ -62,13 +61,13 @@ cd web && SCREENSHOTS=1 pnpm test:e2e        # also saves screenshots to web/tes
 
 ## 4. Deploy (Vercel Hobby, two projects)
 
-**Web** → `ayon.vercel.app`
-1. Vercel → Add New Project → import this repo → **Root Directory: `web`**. Name it `ayon`.
-2. Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL` (the API URL from below).
+**Web** → `ayon-abroad-agency.vercel.app`
+1. Vercel → Add New Project → import this repo → **Root Directory: `web`**. Name it `ayon-abroad-agency`.
+2. Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL` (the API URL from below), `CONTACT_EMAIL` (shown on /privacy and /terms).
 
 **API** → e.g. `ayon-api.vercel.app`
 1. Add another project from the same repo → **Root Directory: `api`**, Framework: Other. Vercel's Go runtime serves `api/api/index.go`; `api/vercel.json` routes every path to it.
-2. Env vars: `DATABASE_URL` (the **transaction pooler**, port 6543, for serverless), `SUPABASE_URL`, `ALLOWED_ORIGINS=https://ayon.vercel.app`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
+2. Env vars: `DATABASE_URL` (the **transaction pooler**, port 6543, for serverless), `SUPABASE_URL`, `ALLOWED_ORIGINS=https://ayon-abroad-agency.vercel.app`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
 3. Check `https://<api-url>/healthz` returns `{"status":"ok"}`.
 
 > Known risk: the chat agent (M6) streams responses. Test SSE on Vercel's Go runtime before building on it; the fallback host is Render or Cloud Run.

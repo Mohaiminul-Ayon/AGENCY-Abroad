@@ -1,19 +1,19 @@
-# AYON — Product Requirements Document (PRD)
+# Agent Abroad — Product Requirements Document (PRD)
 
-> **Version:** 0.1 (MVP, personal use)
-> **Owner:** Ayon (sole user + developer)
-> **Last updated:** 2026-12-05
+> **Version:** 0.2 (MVP, multi-user)
+> **Owner:** Ayon (developer)
+> **Last updated:** 2026-12-06
 > **Status:** Draft → ready for build
 
 ---
 
 ## 1. Overview
 
-**AYON** is a personal, AI-powered study-abroad assistant. It finds fully funded PhD/Masters opportunities, scholarships, and application fee waivers, matches me with professors whose research aligns with mine, writes personalized cold emails, and tracks every email and application, all from one place. Most actions can be done by **typing into a chat bar**, so I don't have to do things manually.
+**Agent Abroad** is a personal, AI-powered study-abroad assistant. It finds fully funded PhD/Masters opportunities, scholarships, and application fee waivers, matches me with professors whose research aligns with mine, writes personalized cold emails, and tracks every email and application, all from one place. Most actions can be done by **typing into a chat bar**, so I don't have to do things manually.
 
 **One-line pitch:** "Find the right professor, the right funding, and the right deadline, then let the agent do the busywork."
 
-**Hosting:** `ayon.vercel.app` (later: custom domain such as `ayon.live`).
+**Hosting:** `ayon-abroad-agency.vercel.app` (later: a custom domain). Public pages: `/privacy`, `/terms` (linked from the Google OAuth consent screen).
 **Budget:** $0. Free tiers only (see §10).
 
 ---
@@ -41,9 +41,10 @@
 8. **Chat agent** that can do every action above through tools.
 9. Bangla / English UI toggle.
 10. Notifications (Telegram + web push).
+11. Multi-user: anyone can sign up with Google; every user's data is private to them (RLS + API filters by user id).
 
 ### Non-goals (MVP)
-- Multi-user / public launch, payments, native mobile app (PWA only).
+- Payments, teams/shared workspaces, admin console, native mobile app (PWA only).
 - Auto-submitting university applications.
 - Auto-sending emails without my explicit "yes".
 - Reading other people's Gmail (no Google restricted-scope review).

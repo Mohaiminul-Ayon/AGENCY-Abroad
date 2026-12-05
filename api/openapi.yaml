@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
-  title: AYON API
+  title: Agent Abroad API
   version: 0.1.0
-  description: Go backend for AYON. Every /v1 route needs a Supabase access token (401 if missing or invalid) whose email is in ALLOWED_EMAILS (403 otherwise).
+  description: Go backend for Agent Abroad. Every /v1 route needs a Supabase access token (401 if missing or invalid) and is rate-limited per user (429).
 servers:
   - url: http://localhost:8080
 security:
@@ -32,7 +32,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Profile" }
         "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
     put:
       operationId: updateProfile
@@ -50,7 +50,7 @@ paths:
               schema: { $ref: "#/components/schemas/Profile" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /v1/actions/undo:
     post:
       operationId: undoLastAction
@@ -66,7 +66,7 @@ paths:
                   activity_id: { type: integer, format: int64 }
                   action: { type: string }
         "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
