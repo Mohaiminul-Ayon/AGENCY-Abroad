@@ -1,0 +1,18 @@
+# secrets
+.env*
+!.env.example
+# deps / builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+/api/bin/
+*.exe
+# tooling
+.vercel
+.supabase/
+playwright-report/
+test-results/
+.DS_Store
+Thumbs.db
