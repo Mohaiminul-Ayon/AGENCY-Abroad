@@ -32,7 +32,6 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger) (http.Handl
 		Tools:   tools.New(db.NewStore(pool)),
 		Keyfunc: jwks.Keyfunc,
 		Issuer:  cfg.SupabaseURL + "/auth/v1",
-		Emails:  cfg.AllowedEmails,
 		Origins: cfg.AllowedOrigins,
 		Log:     log,
 	})

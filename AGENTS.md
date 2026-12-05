@@ -1,4 +1,4 @@
-# AGENTS.md — AYON
+# AGENTS.md — Agent Abroad
 
 Instructions for any AI coding agent (Claude Code, etc.) working in this repo.
 Read this file fully before every task. Also read: `PRD.md`, `engineer.md`, `design.md`.
@@ -7,7 +7,7 @@ Read this file fully before every task. Also read: `PRD.md`, `engineer.md`, `des
 
 ## 1. Project in one paragraph
 
-AYON is a personal AI study-abroad assistant: daily PhD/Masters/Scholarship feeds, application fee waivers, professor matching with paper alignment, an email generator and tracker, a roadmap, and a **chat agent that can perform every action through tools**. One user (the owner). Budget: **$0** (free tiers only). Full spec: `PRD.md`.
+Agent Abroad is a personal AI study-abroad assistant: daily PhD/Masters/Scholarship feeds, application fee waivers, professor matching with paper alignment, an email generator and tracker, a roadmap, and a **chat agent that can perform every action through tools**. Multi-user: anyone signs up with Google, and each user sees only their own data. Budget: **$0** (free tiers only), so free AI quotas are shared by all users. Full spec: `PRD.md`.
 
 ---
 

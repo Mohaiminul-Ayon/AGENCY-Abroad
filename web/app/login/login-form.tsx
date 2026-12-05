@@ -3,6 +3,7 @@
 import { m, useReducedMotion } from "motion/react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LanguageSwitch } from "@/components/features/language-switch";
@@ -15,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 export function LoginForm() {
   const t = useTranslations("login");
   const tApp = useTranslations("app");
+  const tLegal = useTranslations("legal");
   const reduce = useReducedMotion();
   const [pending, setPending] = useState(false);
 
@@ -73,8 +75,12 @@ export function LoginForm() {
         {!reduce && <BorderBeam size={140} duration={9} colorFrom="var(--primary)" colorTo="var(--highlight)" />}
       </m.section>
 
-      <m.div variants={fadeUp} className="mt-6 flex justify-center">
+      <m.div variants={fadeUp} className="mt-6 flex flex-col items-center gap-4">
         <LanguageSwitch />
+        <nav className="flex gap-4 text-xs text-muted-foreground">
+          <Link href="/privacy" className="hover:text-foreground">{tLegal("privacyLink")}</Link>
+          <Link href="/terms" className="hover:text-foreground">{tLegal("termsLink")}</Link>
+        </nav>
       </m.div>
     </m.div>
   );

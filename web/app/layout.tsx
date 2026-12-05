@@ -14,7 +14,7 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "AYON",
+  title: "Agent Abroad",
   description: "Personal AI study-abroad assistant",
 };
 
