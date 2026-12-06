@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	pgvector "github.com/pgvector/pgvector-go"
 )
 
@@ -34,6 +35,19 @@ type AgentLog struct {
 	CreatedAt   time.Time       `json:"created_at"`
 }
 
+type AgentTask struct {
+	ID         int64           `json:"id"`
+	RunID      *int64          `json:"run_id"`
+	Agent      string          `json:"agent"`
+	Mode       string          `json:"mode"`
+	Input      json.RawMessage `json:"input"`
+	Status     string          `json:"status"`
+	Steps      json.RawMessage `json:"steps"`
+	Error      *string         `json:"error"`
+	StartedAt  time.Time       `json:"started_at"`
+	FinishedAt *time.Time      `json:"finished_at"`
+}
+
 type CsrankingsFaculty struct {
 	Name        string          `json:"name"`
 	Affiliation string          `json:"affiliation"`
@@ -45,6 +59,22 @@ type CsrankingsFaculty struct {
 	AreaCounts  json.RawMessage `json:"area_counts"`
 	LastYear    *int32          `json:"last_year"`
 	SeenAt      time.Time       `json:"seen_at"`
+}
+
+type Fact struct {
+	ID             int64           `json:"id"`
+	EntityType     string          `json:"entity_type"`
+	EntityID       string          `json:"entity_id"`
+	Field          string          `json:"field"`
+	Value          json.RawMessage `json:"value"`
+	Quote          string          `json:"quote"`
+	SourceUrl      string          `json:"source_url"`
+	Status         string          `json:"status"`
+	RejectReason   *string         `json:"reject_reason"`
+	FoundByTask    *int64          `json:"found_by_task"`
+	VerifiedByTask *int64          `json:"verified_by_task"`
+	CreatedAt      time.Time       `json:"created_at"`
+	VerifiedAt     *time.Time      `json:"verified_at"`
 }
 
 type Feedback struct {
@@ -132,6 +162,17 @@ type ProfileEmbedding struct {
 	UpdatedAt time.Time       `json:"updated_at"`
 }
 
+type PromptVersion struct {
+	ID        int64          `json:"id"`
+	Task      string         `json:"task"`
+	Version   int32          `json:"version"`
+	Prompt    string         `json:"prompt"`
+	EvalScore pgtype.Numeric `json:"eval_score"`
+	Active    bool           `json:"active"`
+	CreatedBy string         `json:"created_by"`
+	CreatedAt time.Time      `json:"created_at"`
+}
+
 type Run struct {
 	ID         int64           `json:"id"`
 	Kind       string          `json:"kind"`
@@ -140,6 +181,22 @@ type Run struct {
 	Status     string          `json:"status"`
 	Stats      json.RawMessage `json:"stats"`
 	Error      *string         `json:"error"`
+}
+
+type Scholarship struct {
+	ID                 string      `json:"id"`
+	Name               string      `json:"name"`
+	Country            string      `json:"country"`
+	Levels             []string    `json:"levels"`
+	Status             string      `json:"status"`
+	OpensOn            pgtype.Date `json:"opens_on"`
+	Deadline           pgtype.Date `json:"deadline"`
+	BangladeshEligible string      `json:"bangladesh_eligible"`
+	Coverage           *string     `json:"coverage"`
+	SourceUrl          string      `json:"source_url"`
+	SourceHash         *string     `json:"source_hash"`
+	LastVerified       time.Time   `json:"last_verified"`
+	UpdatedAt          time.Time   `json:"updated_at"`
 }
 
 type UserPaper struct {

@@ -41,13 +41,21 @@ func (r *Recorder) LLMCall(ctx context.Context, c llm.Call) {
 }
 
 // RunJob wraps a worker job: it writes a runs row, runs fn, and stores status + stats.
+type runIDKey struct{}
+
+// RunID is the runs row of the job running in ctx (set by RunJob), so its agent tasks can point to it.
+func RunID(ctx context.Context) (int64, bool) {
+	id, ok := ctx.Value(runIDKey{}).(int64)
+	return id, ok
+}
+
 func (r *Recorder) RunJob(ctx context.Context, kind string, fn func(ctx context.Context) (map[string]any, error)) error {
 	id, err := r.q.StartRun(ctx, kind)
 	if err != nil {
 		return fmt.Errorf("start %s run: %w", kind, err)
 	}
 	start := time.Now()
-	stats, jobErr := fn(ctx)
+	stats, jobErr := fn(context.WithValue(ctx, runIDKey{}, id))
 	if stats == nil {
 		stats = map[string]any{}
 	}

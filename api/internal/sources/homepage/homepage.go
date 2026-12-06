@@ -174,10 +174,16 @@ var (
 	// Obfuscated forms: "ada [at] uni-x [dot] de", "ada(at)uni-x.de", "ada {at} uni-x.de".
 	atRe   = regexp.MustCompile(`(?i)\s*[\[({<]\s*at\s*[\])}>]\s*`)
 	dotRe  = regexp.MustCompile(`(?i)\s*[\[({<]\s*dot\s*[\])}>]\s*`)
-	tagRe  = regexp.MustCompile(`(?s)<script.*?</script>|<style.*?</style>|<[^>]+>`)
+	tagRe  = regexp.MustCompile(`(?s)<!--.*?-->|<script.*?</script>|<style.*?</style>|<[^>]+>`)
 	mailRe = regexp.MustCompile(`(?i)mailto:([^"'?>\s]+)`)
 	addrRe = regexp.MustCompile(`(?i)\b[a-z0-9][a-z0-9._%+-]{0,63}@(?:[a-z0-9-]+\.)+[a-z]{2,24}\b`)
 )
+
+// Text is a page's visible text: scripts, styles and tags removed, entities decoded,
+// whitespace collapsed. Good enough for extraction and quote checks, not for layout.
+func Text(page string) string {
+	return strings.Join(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(page, " "))), " ")
+}
 
 // Emails returns the distinct addresses on a page (lower case): mailto links, plain text,
 // and common obfuscations.

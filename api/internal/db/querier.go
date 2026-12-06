@@ -18,11 +18,16 @@ type Querier interface {
 	DeleteStaleCSRankingsFaculty(ctx context.Context) (int64, error)
 	DeleteUserPapers(ctx context.Context, userID string) error
 	DeleteVote(ctx context.Context, arg DeleteVoteParams) error
+	FinishAgentTask(ctx context.Context, arg FinishAgentTaskParams) error
 	FinishRun(ctx context.Context, arg FinishRunParams) error
+	GetActivePrompt(ctx context.Context, task string) (GetActivePromptRow, error)
 	GetProfile(ctx context.Context, userID string) (Profile, error)
 	GetProfileEmbeddingHash(ctx context.Context, userID string) (string, error)
+	GetScholarshipHash(ctx context.Context, id string) (*string, error)
 	GetVote(ctx context.Context, arg GetVoteParams) (string, error)
 	InsertActivity(ctx context.Context, arg InsertActivityParams) (ActivityLog, error)
+	InsertAgentTask(ctx context.Context, arg InsertAgentTaskParams) (int64, error)
+	InsertFact(ctx context.Context, arg InsertFactParams) (int64, error)
 	InsertFeedback(ctx context.Context, arg InsertFeedbackParams) error
 	InsertLLMCall(ctx context.Context, arg InsertLLMCallParams) error
 	InsertProfessorMatches(ctx context.Context, arg InsertProfessorMatchesParams) error
@@ -41,11 +46,14 @@ type Querier interface {
 	SetProfessorContacts(ctx context.Context, arg SetProfessorContactsParams) error
 	StartRun(ctx context.Context, kind string) (int64, error)
 	TouchProfessors(ctx context.Context, ids []string) error
+	TouchScholarship(ctx context.Context, id string) error
 	// rows is a JSON array of faculty objects; areas are the keys of area_counts.
 	UpsertCSRankingsFaculty(ctx context.Context, rows json.RawMessage) error
 	UpsertProfessor(ctx context.Context, arg UpsertProfessorParams) error
 	UpsertProfile(ctx context.Context, arg UpsertProfileParams) (Profile, error)
 	UpsertProfileEmbedding(ctx context.Context, arg UpsertProfileEmbeddingParams) error
+	UpsertScholarship(ctx context.Context, arg UpsertScholarshipParams) error
+	VerifyFact(ctx context.Context, arg VerifyFactParams) error
 }
 
 var _ Querier = (*Queries)(nil)

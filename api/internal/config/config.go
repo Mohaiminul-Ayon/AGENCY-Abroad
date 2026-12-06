@@ -32,9 +32,9 @@ func Load() (Config, error) {
 		SupabaseURL:    strings.TrimRight(os.Getenv("SUPABASE_URL"), "/"),
 		AllowedOrigins: splitList(get("ALLOWED_ORIGINS", "http://localhost:3000")),
 		GeminiAPIKey:   os.Getenv("GEMINI_API_KEY"),
-		GeminiModel:    get("GEMINI_MODEL", "gemini-2.5-flash"),
+		GeminiModel:    get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 		GroqAPIKey:     os.Getenv("GROQ_API_KEY"),
-		GroqModel:      get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+		GroqModel:      get("GROQ_MODEL", "openai/gpt-oss-120b"),
 		EmbedModel:     get("GEMINI_EMBED_MODEL", "gemini-embedding-001"),
 		OpenAlexAPIKey: os.Getenv("OPENALEX_API_KEY"),
 	}
