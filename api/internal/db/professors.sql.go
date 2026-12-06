@@ -283,7 +283,9 @@ func (q *Queries) ProfessorExists(ctx context.Context, openalexID string) (bool,
 }
 
 const professorHashes = `-- name: ProfessorHashes :many
-SELECT openalex_id, content_hash, last_verified, contacts_checked_at FROM professors
+SELECT openalex_id, content_hash, last_verified, contacts_checked_at,
+  latest_papers = '[]'::jsonb AS no_papers
+FROM professors
 WHERE openalex_id = ANY($1::text[])
 `
 
@@ -292,6 +294,7 @@ type ProfessorHashesRow struct {
 	ContentHash       string     `json:"content_hash"`
 	LastVerified      time.Time  `json:"last_verified"`
 	ContactsCheckedAt *time.Time `json:"contacts_checked_at"`
+	NoPapers          bool       `json:"no_papers"`
 }
 
 func (q *Queries) ProfessorHashes(ctx context.Context, ids []string) ([]ProfessorHashesRow, error) {
@@ -308,6 +311,7 @@ func (q *Queries) ProfessorHashes(ctx context.Context, ids []string) ([]Professo
 			&i.ContentHash,
 			&i.LastVerified,
 			&i.ContactsCheckedAt,
+			&i.NoPapers,
 		); err != nil {
 			return nil, err
 		}

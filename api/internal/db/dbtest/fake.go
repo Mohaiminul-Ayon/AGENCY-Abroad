@@ -148,7 +148,8 @@ func (f *Fake) ProfessorHashes(_ context.Context, ids []string) ([]db.ProfessorH
 	var out []db.ProfessorHashesRow
 	for _, id := range ids {
 		if p, ok := f.Professors[id]; ok {
-			row := db.ProfessorHashesRow{OpenalexID: id, ContentHash: p.ContentHash, LastVerified: f.Verified[id]}
+			row := db.ProfessorHashesRow{OpenalexID: id, ContentHash: p.ContentHash, LastVerified: f.Verified[id],
+				NoPapers: string(p.LatestPapers) == "[]"}
 			if at, ok := f.ContactsAt[id]; ok {
 				row.ContactsCheckedAt = &at
 			}

@@ -1,5 +1,7 @@
 -- name: ProfessorHashes :many
-SELECT openalex_id, content_hash, last_verified, contacts_checked_at FROM professors
+SELECT openalex_id, content_hash, last_verified, contacts_checked_at,
+  latest_papers = '[]'::jsonb AS no_papers
+FROM professors
 WHERE openalex_id = ANY(sqlc.arg(ids)::text[]);
 
 -- name: UpsertProfessor :exec
