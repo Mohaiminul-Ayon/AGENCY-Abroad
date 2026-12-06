@@ -9,13 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fadeUp, spring, tap } from "@/lib/motion";
 import {
+  AREA_GROUPS,
   CGPA_SCALES,
   COUNTRIES,
   countryName,
+  DEPARTMENTS,
   intakeYears,
+  isCSDepartment,
   isPaperLink,
+  MAX_INTERESTS,
   parseIntake,
   SEASONS,
+  type Area,
   type Draft,
   type Season,
 } from "@/lib/profile";
@@ -39,6 +44,45 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
       {selected && <Check className="size-4 text-primary" aria-hidden />}
       {children}
     </m.button>
+  );
+}
+
+/** Common departments in a scrolling list, plus "Other" to type one (PRD F2 step 2). */
+export function DepartmentPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useTranslations("fields");
+  const known = (DEPARTMENTS as readonly string[]).includes(value);
+  const [other, setOther] = useState(() => value !== "" && !known);
+  return (
+    <div className="space-y-3">
+      <div className="max-h-72 overflow-y-auto overscroll-contain rounded-2xl border bg-card/40 p-2">
+        <div className="flex flex-wrap gap-2">
+          {DEPARTMENTS.map((d) => (
+            <Chip
+              key={d}
+              selected={!other && value === d}
+              onClick={() => {
+                setOther(false);
+                onChange(d);
+              }}
+            >
+              {d}
+            </Chip>
+          ))}
+          <Chip
+            selected={other}
+            onClick={() => {
+              setOther(true);
+              if (known) onChange("");
+            }}
+          >
+            {t("departmentOther")}
+          </Chip>
+        </div>
+      </div>
+      {other && (
+        <TextField label={t("department")} hideLabel value={value} placeholder={t("departmentPlaceholder")} onChange={onChange} />
+      )}
+    </div>
   );
 }
 
@@ -244,18 +288,58 @@ export function ChipInput({
   );
 }
 
-export function InterestsField({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+/**
+ * Research interests (PRD F2 step 8). CS-like departments also get the CSRankings areas as
+ * one-tap suggestions (F17.1); typed interests and picked areas share the 3–5 limit.
+ */
+export function InterestsField({
+  interests,
+  areas,
+  department,
+  onChange,
+}: {
+  interests: string[];
+  areas: Area[];
+  department: string;
+  onChange: Patch;
+}) {
   const t = useTranslations("fields");
+  const total = interests.length + areas.length;
+  const full = total >= MAX_INTERESTS;
+  // Keep showing picked areas even if the department changes away from CS, so they can be removed.
+  const showCS = isCSDepartment(department) || areas.length > 0;
+  const toggle = (a: Area) =>
+    onChange({ areas: areas.includes(a) ? areas.filter((v) => v !== a) : full ? areas : [...areas, a] });
   return (
-    <div className="space-y-2">
-      <ChipInput
-        values={value}
-        onChange={onChange}
-        max={5}
-        label={t("interests")}
-        placeholder={t("interestsPlaceholder")}
-        hint={`${t("interestsHint")} · ${t("interestsCount", { count: value.length })}`}
-      />
+    <div className="space-y-6">
+      {showCS && (
+        <div className="space-y-4">
+          <p className="text-sm font-medium">{t("csSuggestions")}</p>
+          {(Object.keys(AREA_GROUPS) as (keyof typeof AREA_GROUPS)[]).map((group) => (
+            <fieldset key={group} className="space-y-2">
+              <legend className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t(`areaGroups.${group}`)}</legend>
+              <div className="flex flex-wrap gap-2">
+                {AREA_GROUPS[group].map((a) => (
+                  <Chip key={a} selected={areas.includes(a)} onClick={() => toggle(a)}>
+                    {t(`areaNames.${a}`)}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      )}
+      <div className="space-y-2">
+        {showCS && <p className="text-sm font-medium">{t("ownInterests")}</p>}
+        <ChipInput
+          values={interests}
+          onChange={(v) => onChange({ interests: v })}
+          max={MAX_INTERESTS - areas.length}
+          label={t("interests")}
+          placeholder={t("interestsPlaceholder")}
+          hint={`${t("interestsHint")} · ${t("interestsCount", { count: total })}`}
+        />
+      </div>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { LanguageSwitch } from "@/components/features/language-switch";
 import {
   CountryPicker,
   DegreeCards,
+  DepartmentPicker,
   IntakePicker,
   InterestsField,
   PapersField,
@@ -109,22 +110,17 @@ function Editor({ profile }: { profile: Profile }) {
         <Section title={tf("countries")} wide>
           <CountryPicker value={draft.countries} onChange={(countries) => patch({ countries })} />
         </Section>
-        <Section title={`${tf("department")} · ${tf("nationality")}`}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              label={tf("department")}
-              value={draft.department}
-              placeholder={tf("departmentPlaceholder")}
-              onChange={(department) => patch({ department })}
-            />
-            <TextField label={tf("nationality")} value={draft.nationality} onChange={(nationality) => patch({ nationality })} />
-          </div>
+        <Section title={tf("department")} wide>
+          <DepartmentPicker value={draft.department} onChange={(department) => patch({ department })} />
+        </Section>
+        <Section title={tf("nationality")}>
+          <TextField label={tf("nationality")} hideLabel value={draft.nationality} onChange={(nationality) => patch({ nationality })} />
         </Section>
         <Section title={`${tf("scores")} · ${tf("optional")}`}>
           <ScoresFields draft={draft} onChange={patch} />
         </Section>
-        <Section title={`${tf("interests")} · ${tf("optional")}`}>
-          <InterestsField value={draft.interests} onChange={(interests) => patch({ interests })} />
+        <Section title={`${tf("interests")} · ${tf("optional")}`} wide>
+          <InterestsField interests={draft.interests} areas={draft.areas} department={draft.department} onChange={patch} />
         </Section>
         <Section title={`${tf("papers")} · ${tf("optional")}`}>
           <PapersField papers={draft.papers} links={draft.paper_links} onChange={patch} />

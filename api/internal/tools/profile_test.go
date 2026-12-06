@@ -36,6 +36,13 @@ func TestUpdateProfileValidation(t *testing.T) {
 		{"cgpa above scale", func(p *ProfileInput) { p.Cgpa = ptr(4.5) }},
 		{"too many interests", func(p *ProfileInput) { p.Interests = []string{"a", "b", "c", "d", "e", "f"} }},
 		{"too few interests", func(p *ProfileInput) { p.Interests = []string{"nlp", "vision"} }},
+		{"unknown area", func(p *ProfileInput) { p.Areas = []string{"nlp", "cooking"} }},
+		{"too many areas", func(p *ProfileInput) { p.Areas = []string{"ai", "nlp", "vision", "sec", "mod", "hpc"} }},
+		{"areas and interests over 5 together", func(p *ProfileInput) {
+			p.Interests = []string{"a", "b", "c"}
+			p.Areas = []string{"nlp", "vision", "sec"}
+		}},
+		{"areas and interests under 3 together", func(p *ProfileInput) { p.Interests = []string{"a"}; p.Areas = []string{"nlp"} }},
 		{"duplicate interests count once", func(p *ProfileInput) { p.Interests = []string{"NLP", "nlp ", "vision"} }},
 		{"no countries", func(p *ProfileInput) { p.Countries = nil }},
 		{"country not an ISO code", func(p *ProfileInput) { p.Countries = []string{"Germany"} }},
@@ -117,6 +124,7 @@ func TestUpdateProfileNormalizes(t *testing.T) {
 	in.Department = "  Computer Science "
 	in.Intake = "  Fall   " + nextIntake[5:]
 	in.Interests = []string{"NLP", " nlp", "Vision", "Robotics"}
+	in.Areas = []string{"NLP", " nlp", "robotics"}
 	in.Papers = "has"
 	in.PaperLinks = []string{
 		"10.1145/3292500.3330701",
@@ -132,6 +140,7 @@ func TestUpdateProfileNormalizes(t *testing.T) {
 	assert.Equal(t, "Computer Science", p.Department)
 	assert.Equal(t, nextIntake, p.Intake)
 	assert.Equal(t, []string{"NLP", "Vision", "Robotics"}, p.Interests)
+	assert.Equal(t, []string{"nlp", "robotics"}, p.Areas)
 	assert.Len(t, p.PaperLinks, 5, "the duplicate DOI is dropped")
 	assert.Equal(t, "phd", p.ActiveMode, "active mode follows degree_mode")
 }

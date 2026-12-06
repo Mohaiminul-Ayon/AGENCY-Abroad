@@ -32,7 +32,7 @@ supabase/   SQL migrations + local config
    ```
 
 **Env files** (never commit them):
-- `api/.env` from [api/.env.example](api/.env.example). Use `DATABASE_URL` = **session pooler** (Connect → Session pooler, host `aws-…pooler.supabase.com`, port 5432). Don't use the direct `db.<ref>.supabase.co` address: it is IPv6-only and fails on most home networks. `SUPABASE_URL` = project URL.
+- `api/.env` from [api/.env.example](api/.env.example). Use `DATABASE_URL` = **session pooler** (Connect → Session pooler, host `aws-…pooler.supabase.com`, port 5432). Don't use the direct `db.<ref>.supabase.co` address: it is IPv6-only and fails on most home networks. `SUPABASE_URL` = project URL. `GEMINI_API_KEY` powers professor matching (embeddings); without it `/professors` says matching isn't set up. `OPENALEX_API_KEY` is optional: OpenAlex works without one, and a free key (help.openalex.org/api/authentication) raises its limits.
 - `web/.env.local` from [web/.env.example](web/.env.example). Use the project URL + the **publishable** key (`sb_publishable_…`).
 
 ## 2. Run locally
@@ -67,9 +67,9 @@ cd web && SCREENSHOTS=1 pnpm test:e2e        # also saves screenshots to web/tes
 
 **API** → e.g. `ayon-api.vercel.app`
 1. Add another project from the same repo → **Root Directory: `api`**, Framework: Other. Vercel's Go runtime serves `api/api/index.go`; `api/vercel.json` routes every path to it.
-2. Env vars: `DATABASE_URL` (the **transaction pooler**, port 6543, for serverless), `SUPABASE_URL`, `ALLOWED_ORIGINS=https://ayon-abroad-agency.vercel.app`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
+2. Env vars: `DATABASE_URL` (the **transaction pooler**, port 6543, for serverless), `SUPABASE_URL`, `ALLOWED_ORIGINS=https://ayon-abroad-agency.vercel.app`, optional `OPENALEX_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`.
 3. Check `https://<api-url>/healthz` returns `{"status":"ok"}`.
 
 > Known risk: the chat agent (M6) streams responses. Test SSE on Vercel's Go runtime before building on it; the fallback host is Render or Cloud Run.
 
-**GitHub Actions secrets** (repo → Settings → Secrets and variables → Actions): `DATABASE_URL`, `GEMINI_API_KEY`, `GROQ_API_KEY`. The daily workflow runs `cmd/ingest`, `cmd/embed` and `cmd/eval`, which also keeps the free Supabase project from pausing.
+**GitHub Actions secrets** (repo → Settings → Secrets and variables → Actions): `DATABASE_URL`, `GEMINI_API_KEY`, `GROQ_API_KEY`. The daily workflow runs `cmd/ingest`, `cmd/embed` and `cmd/eval`, which also keeps the free Supabase project from pausing. The weekly workflow runs `cmd/profseed`, which syncs the CSRankings faculty list (needs only `DATABASE_URL`).

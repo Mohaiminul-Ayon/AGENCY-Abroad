@@ -6,19 +6,46 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 )
 
 type Querier interface {
+	// Faculty in the user's countries with recent papers in the user's areas, most output first.
+	CSRankingsCandidates(ctx context.Context, arg CSRankingsCandidatesParams) ([]CSRankingsCandidatesRow, error)
+	DeleteProfessorMatches(ctx context.Context, userID string) error
 	DeleteProfile(ctx context.Context, userID string) error
+	// In the upsert's transaction, now() is the transaction start: rows this sync didn't touch.
+	DeleteStaleCSRankingsFaculty(ctx context.Context) (int64, error)
+	DeleteUserPapers(ctx context.Context, userID string) error
+	DeleteVote(ctx context.Context, arg DeleteVoteParams) error
 	FinishRun(ctx context.Context, arg FinishRunParams) error
 	GetProfile(ctx context.Context, userID string) (Profile, error)
+	GetProfileEmbeddingHash(ctx context.Context, userID string) (string, error)
+	GetVote(ctx context.Context, arg GetVoteParams) (string, error)
 	InsertActivity(ctx context.Context, arg InsertActivityParams) (ActivityLog, error)
+	InsertFeedback(ctx context.Context, arg InsertFeedbackParams) error
 	InsertLLMCall(ctx context.Context, arg InsertLLMCallParams) error
+	InsertProfessorMatches(ctx context.Context, arg InsertProfessorMatchesParams) error
+	InsertUserPaper(ctx context.Context, arg InsertUserPaperParams) error
 	LastUndoableActivity(ctx context.Context, userID string) (ActivityLog, error)
+	// Cosine similarity in SQL (PRD §9) over the professors the user's own search found, with at
+	// least one contact route. Downvoted researchers sink to the bottom. top_venue_papers is
+	// CSRankings' 5-year adjusted top-venue count (each paper 1/authors; 0 if not listed), to spot
+	// incomplete OpenAlex profiles.
+	ListProfessorMatches(ctx context.Context, arg ListProfessorMatchesParams) ([]ListProfessorMatchesRow, error)
+	ListUserPapers(ctx context.Context, userID string) ([]UserPaper, error)
 	MarkActivityUndone(ctx context.Context, arg MarkActivityUndoneParams) error
+	ProfessorExists(ctx context.Context, openalexID string) (bool, error)
+	ProfessorHashes(ctx context.Context, ids []string) ([]ProfessorHashesRow, error)
 	SetActiveMode(ctx context.Context, arg SetActiveModeParams) (Profile, error)
+	SetProfessorContacts(ctx context.Context, arg SetProfessorContactsParams) error
 	StartRun(ctx context.Context, kind string) (int64, error)
+	TouchProfessors(ctx context.Context, ids []string) error
+	// rows is a JSON array of faculty objects; areas are the keys of area_counts.
+	UpsertCSRankingsFaculty(ctx context.Context, rows json.RawMessage) error
+	UpsertProfessor(ctx context.Context, arg UpsertProfessorParams) error
 	UpsertProfile(ctx context.Context, arg UpsertProfileParams) (Profile, error)
+	UpsertProfileEmbedding(ctx context.Context, arg UpsertProfileEmbeddingParams) error
 }
 
 var _ Querier = (*Queries)(nil)

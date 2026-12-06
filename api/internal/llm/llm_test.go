@@ -102,3 +102,44 @@ func TestGroq(t *testing.T) {
 	require.ErrorAs(t, err, &se)
 	assert.Equal(t, 429, se.Code)
 }
+
+type countObs struct{ calls []Call }
+
+func (o *countObs) LLMCall(_ context.Context, c Call) { o.calls = append(o.calls, c) }
+
+func TestEmbedderBatchesCachesAndLogs(t *testing.T) {
+	fake := &FakeEmbedder{}
+	obs := &countObs{}
+	e := NewEmbedder(obs, fake)
+	e.batch = 2
+
+	vecs, err := e.Embed(context.Background(), "embed_test", []string{"a", "b", "c"})
+	require.NoError(t, err)
+	require.Len(t, vecs, 3)
+	assert.Len(t, vecs[0], EmbedDims)
+	assert.Equal(t, 2, fake.Calls, "3 texts in batches of 2")
+
+	again, err := e.Embed(context.Background(), "embed_test", []string{"c", "a"})
+	require.NoError(t, err)
+	assert.Equal(t, vecs[2], again[0])
+	assert.Equal(t, 2, fake.Calls, "all cached, no new provider call")
+	assert.True(t, obs.calls[len(obs.calls)-1].CacheHit)
+}
+
+func TestEmbedderRetriesServerErrorsOnly(t *testing.T) {
+	fake := &FakeEmbedder{Err: &StatusError{Provider: "fake", Code: 400, Msg: "bad"}}
+	e := NewEmbedder(nil, fake)
+	e.backoff = 0
+	_, err := e.Embed(context.Background(), "embed_test", []string{"x"})
+	require.Error(t, err)
+	assert.Equal(t, 1, fake.Calls, "4xx is not retried")
+
+	fake.Err, fake.Calls = &StatusError{Provider: "fake", Code: 503, Msg: "busy"}, 0
+	_, err = e.Embed(context.Background(), "embed_test", []string{"y"})
+	require.Error(t, err)
+	assert.Equal(t, 3, fake.Calls, "5xx retried twice")
+
+	var nilEmb *Embedder
+	_, err = nilEmb.Embed(context.Background(), "t", []string{"z"})
+	require.ErrorIs(t, err, ErrNoProvider)
+}

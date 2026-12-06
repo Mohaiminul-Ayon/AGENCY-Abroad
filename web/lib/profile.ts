@@ -32,6 +32,36 @@ export function parseIntake(intake: string): { season: Season; year: number } | 
 
 export const CGPA_SCALES = [4, 5, 10] as const;
 
+/**
+ * Common departments for the picker; "Other" lets people type their own. Stored as written here
+ * (degree names in English, as on the certificate) and used as-is for topic search.
+ */
+export const DEPARTMENTS = [
+  "Computer Science & Engineering (CSE)", "Computer Science", "Software Engineering", "Information Technology",
+  "Electrical & Electronic Engineering (EEE)", "Electronics & Communication Engineering (ECE)",
+  "Mechanical Engineering", "Civil Engineering", "Chemical Engineering", "Industrial & Production Engineering",
+  "Materials Science & Engineering", "Biomedical Engineering", "Architecture", "Mathematics", "Statistics",
+  "Physics", "Chemistry", "Biology", "Biochemistry & Molecular Biology", "Microbiology", "Pharmacy",
+  "Public Health", "Medicine", "Environmental Science", "Agriculture", "Economics", "Business Administration",
+  "Finance", "Accounting", "Marketing", "English", "Law",
+] as const;
+
+// CS-like departments get the CSRankings areas suggested as interests (PRD F2 step 8, F17.1).
+const CS_DEPT = /\b(cse|cs|computer|computing|software|information technology|it|informatics|data science|artificial intelligence)\b/i;
+export const isCSDepartment = (dept: string) => CS_DEPT.test(dept);
+
+/** CSRankings research areas by group (PRD F17.1); codes match the API enum. */
+export const AREA_GROUPS = {
+  ai: ["ai", "vision", "mlmining", "nlp", "inforet"],
+  systems: ["arch", "comm", "sec", "mod", "da", "bed", "hpc", "mobile", "metrics", "ops", "plan", "soft"],
+  theory: ["act", "crypt", "log"],
+  interdisciplinary: ["bio", "graph", "ecom", "chi", "robotics", "visualization", "csed"],
+} as const;
+export type Area = (typeof AREA_GROUPS)[keyof typeof AREA_GROUPS][number];
+const AREAS: readonly string[] = Object.values(AREA_GROUPS).flat();
+export const isArea = (s: string): s is Area => AREAS.includes(s);
+export const MAX_INTERESTS = 5; // typed interests + picked areas
+
 const DOI = /^10\.\d{4,9}\/\S+$/;
 const ORCID = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/;
 
@@ -71,6 +101,7 @@ export type Draft = {
   toefl: string;
   gre: string;
   interests: string[];
+  areas: Area[];
 };
 
 export function emptyDraft(language: Draft["language"]): Draft {
@@ -78,6 +109,7 @@ export function emptyDraft(language: Draft["language"]): Draft {
     language, countries: [], department: "", papers: "unknown", paper_links: [], degree_mode: "",
     intake: "", nationality: "Bangladesh", cgpa: "", cgpa_scale: "4", ielts: "", toefl: "", gre: "",
     interests: [],
+    areas: [],
   };
 }
 
@@ -87,7 +119,7 @@ export function draftFromProfile(p: Profile): Draft {
     language: p.language, countries: p.countries, department: p.department, papers: p.papers,
     paper_links: p.paper_links, degree_mode: p.degree_mode, intake: p.intake, nationality: p.nationality,
     cgpa: s(p.cgpa), cgpa_scale: p.cgpa == null ? "4" : s(p.cgpa_scale), ielts: s(p.ielts),
-    toefl: s(p.toefl), gre: s(p.gre), interests: p.interests,
+    toefl: s(p.toefl), gre: s(p.gre), interests: p.interests, areas: p.areas.filter(isArea),
   };
 }
 
@@ -109,6 +141,7 @@ export function toInput(d: Draft): ProfileInput {
     toefl: int(d.toefl),
     gre: int(d.gre),
     interests: d.interests,
+    areas: d.areas,
     papers: d.papers,
     paper_links: d.papers === "has" ? d.paper_links : [],
   };
@@ -130,7 +163,10 @@ export const stepValid = {
       inRange(d.cgpa, 0, scale) && inRange(d.ielts, 0, 9) && inRange(d.toefl, 0, 120) && inRange(d.gre, 260, 340)
     );
   },
-  interests: (d: Draft) => d.interests.length === 0 || (d.interests.length >= 3 && d.interests.length <= 5),
+  interests: (d: Draft) => {
+    const n = d.interests.length + d.areas.length;
+    return n === 0 || (n >= 3 && n <= MAX_INTERESTS);
+  },
 } satisfies Record<string, (d: Draft) => boolean>;
 
 const DRAFT_KEY = "agent-abroad:onboarding-draft";

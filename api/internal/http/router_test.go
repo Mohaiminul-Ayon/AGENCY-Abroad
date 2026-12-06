@@ -199,3 +199,29 @@ func TestModeEndpoint(t *testing.T) {
 	require.Equal(t, 200, code)
 	assert.Equal(t, "set_mode", body["action"])
 }
+
+func TestProfessorEndpoints(t *testing.T) {
+	h := newHarness(t)
+	tok := h.token(t, nil)
+
+	code, body := h.do(t, "POST", "/v1/professors/refresh", tok, "")
+	assert.Equal(t, http.StatusServiceUnavailable, code, "no embedding provider in this harness")
+	assert.Contains(t, body["error"], "not configured")
+
+	code, _ = h.do(t, "GET", "/v1/professors", tok, "")
+	assert.Equal(t, 404, code, "no profile yet")
+
+	code, _ = h.do(t, "PUT", "/v1/profile", tok, profileBody("phd", ""))
+	require.Equal(t, 200, code)
+	code, body = h.do(t, "GET", "/v1/professors?country=de&limit=5", tok, "")
+	require.Equal(t, 200, code)
+	assert.Equal(t, true, body["needs_refresh"])
+	assert.Equal(t, []any{}, body["items"])
+
+	code, _ = h.do(t, "GET", "/v1/professors?limit=abc", tok, "")
+	assert.Equal(t, 400, code)
+	code, _ = h.do(t, "PUT", "/v1/professors/A1/vote", tok, `{"kind":"up","x":1}`)
+	assert.Equal(t, 400, code, "strict body")
+	code, _ = h.do(t, "PUT", "/v1/professors/A1/vote", tok, `{"kind":"up"}`)
+	assert.Equal(t, 404, code, "unknown professor")
+}

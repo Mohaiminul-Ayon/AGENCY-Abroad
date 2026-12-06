@@ -3,13 +3,14 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import type { ProfileInput } from "@/lib/api/schemas";
-import { countryName, parseIntake } from "@/lib/profile";
+import { countryName, isArea, parseIntake } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 const MODE_TONE = { phd: "bg-phd/15 text-phd", ms: "bg-ms/15 text-ms", both: "bg-primary/15 text-primary" } as const;
 
 /** Read-only summary of a profile, used on the onboarding review step and the home card. */
-export function ProfileFacts({ input, className }: { input: ProfileInput; className?: string }) {
+// Accepts a stored profile too, whose areas are plain strings.
+export function ProfileFacts({ input, className }: { input: Omit<ProfileInput, "areas"> & { areas?: string[] }; className?: string }) {
   const t = useTranslations("fields");
   const locale = useLocale();
   const none = "—";
@@ -30,7 +31,8 @@ export function ProfileFacts({ input, className }: { input: ProfileInput; classN
     [t("department"), input.department || none],
     [t("nationality"), input.nationality],
     [t("scores"), <span key="s" className="tabular">{scores.join(" · ") || none}</span>],
-    [t("interests"), input.interests?.join(", ") || none],
+    // Picked CS areas are interests too (PRD F2 step 8).
+    [t("interests"), [...(input.areas?.filter(isArea).map((a) => t(`areaNames.${a}`)) ?? []), ...(input.interests ?? [])].join(", ") || none],
     [t("papers"), papers],
   ];
 

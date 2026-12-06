@@ -1,0 +1,8 @@
+{"meta":{"count":2},"results":[
+ {"id":"https://openalex.org/A1001","display_name":"Ada  Example","orcid":"https://orcid.org/0000-0002-1825-0097",
+  "works_count":120,"cited_by_count":9000,"summary_stats":{"h_index":40},
+  "last_known_institutions":[{"id":"https://openalex.org/I1","display_name":"Example University","country_code":"de"}],
+  "topics":[{"id":"https://openalex.org/T10181","display_name":"Natural Language Processing Techniques","count":50}],
+  "counts_by_year":[{"year":2024,"works_count":6},{"year":2026,"works_count":0},{"year":2025,"works_count":3}]},
+ {"id":"https://openalex.org/A1002","display_name":"Bo Sample","orcid":null,"works_count":20,"cited_by_count":300,
+  "summary_stats":{"h_index":9},"last_known_institutions":[],"topics":[],"counts_by_year":[]}]}

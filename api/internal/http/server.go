@@ -10,6 +10,11 @@ import (
 
 	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/config"
 	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/db"
+	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/llm"
+	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/observe"
+	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/sources/homepage"
+	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/sources/openalex"
+	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/sources/orcid"
 	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/tools"
 )
 
@@ -28,8 +33,23 @@ func Build(ctx context.Context, cfg config.Config, log *slog.Logger) (http.Handl
 		pool.Close()
 		return nil, nil, fmt.Errorf("load supabase jwks: %w", err)
 	}
+	store := db.NewStore(pool)
+	svc := tools.New(store)
+	// Professor matching needs Gemini embeddings; without a key the API runs and those routes return 503.
+	if cfg.GeminiAPIKey != "" {
+		rec := observe.New(store, log)
+		gem, err := llm.NewGeminiEmbedder(ctx, cfg.GeminiAPIKey, cfg.EmbedModel)
+		if err != nil {
+			pool.Close()
+			return nil, nil, err
+		}
+		svc.WithMatching(openalex.New(cfg.OpenAlexAPIKey), llm.NewEmbedder(rec, gem), rec)
+		svc.WithContacts(orcid.New(), homepage.New())
+	} else {
+		log.Warn("GEMINI_API_KEY not set: professor matching disabled")
+	}
 	h := NewRouter(Deps{
-		Tools:   tools.New(db.NewStore(pool)),
+		Tools:   svc,
 		Keyfunc: jwks.Keyfunc,
 		Issuer:  cfg.SupabaseURL + "/auth/v1",
 		Origins: cfg.AllowedOrigins,

@@ -35,6 +35,10 @@ func (s *Service) UndoLast(ctx context.Context, call Call) (UndoResult, error) {
 			if err := undoProfile(ctx, q, call.UserID, a.UndoPayload); err != nil {
 				return err
 			}
+		case "rate_professor":
+			if err := undoVote(ctx, q, call.UserID, a.UndoPayload); err != nil {
+				return err
+			}
 		case "set_mode":
 			if err := undoMode(ctx, q, call.UserID, a.UndoPayload); err != nil {
 				return err

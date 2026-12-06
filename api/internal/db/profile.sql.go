@@ -19,7 +19,7 @@ func (q *Queries) DeleteProfile(ctx context.Context, userID string) error {
 }
 
 const getProfile = `-- name: GetProfile :one
-SELECT user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, updated_at, papers, paper_links, active_mode FROM profile WHERE user_id = $1
+SELECT user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, updated_at, papers, paper_links, active_mode, areas FROM profile WHERE user_id = $1
 `
 
 func (q *Queries) GetProfile(ctx context.Context, userID string) (Profile, error) {
@@ -43,6 +43,7 @@ func (q *Queries) GetProfile(ctx context.Context, userID string) (Profile, error
 		&i.Papers,
 		&i.PaperLinks,
 		&i.ActiveMode,
+		&i.Areas,
 	)
 	return i, err
 }
@@ -50,7 +51,7 @@ func (q *Queries) GetProfile(ctx context.Context, userID string) (Profile, error
 const setActiveMode = `-- name: SetActiveMode :one
 UPDATE profile SET active_mode = $2, updated_at = now()
 WHERE user_id = $1
-RETURNING user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, updated_at, papers, paper_links, active_mode
+RETURNING user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, updated_at, papers, paper_links, active_mode, areas
 `
 
 type SetActiveModeParams struct {
@@ -79,6 +80,7 @@ func (q *Queries) SetActiveMode(ctx context.Context, arg SetActiveModeParams) (P
 		&i.Papers,
 		&i.PaperLinks,
 		&i.ActiveMode,
+		&i.Areas,
 	)
 	return i, err
 }
@@ -86,9 +88,9 @@ func (q *Queries) SetActiveMode(ctx context.Context, arg SetActiveModeParams) (P
 const upsertProfile = `-- name: UpsertProfile :one
 INSERT INTO profile (
   user_id, language, countries, department, degree_mode, intake, nationality,
-  cgpa, cgpa_scale, ielts, toefl, gre, interests, papers, paper_links, active_mode, updated_at
+  cgpa, cgpa_scale, ielts, toefl, gre, interests, papers, paper_links, active_mode, areas, updated_at
 ) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now()
+  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, now()
 )
 ON CONFLICT (user_id) DO UPDATE SET
   language = EXCLUDED.language,
@@ -106,8 +108,9 @@ ON CONFLICT (user_id) DO UPDATE SET
   papers = EXCLUDED.papers,
   paper_links = EXCLUDED.paper_links,
   active_mode = EXCLUDED.active_mode,
+  areas = EXCLUDED.areas,
   updated_at = now()
-RETURNING user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, updated_at, papers, paper_links, active_mode
+RETURNING user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, updated_at, papers, paper_links, active_mode, areas
 `
 
 type UpsertProfileParams struct {
@@ -127,6 +130,7 @@ type UpsertProfileParams struct {
 	Papers      string   `json:"papers"`
 	PaperLinks  []string `json:"paper_links"`
 	ActiveMode  string   `json:"active_mode"`
+	Areas       []string `json:"areas"`
 }
 
 func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (Profile, error) {
@@ -147,6 +151,7 @@ func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (P
 		arg.Papers,
 		arg.PaperLinks,
 		arg.ActiveMode,
+		arg.Areas,
 	)
 	var i Profile
 	err := row.Scan(
@@ -167,6 +172,7 @@ func (q *Queries) UpsertProfile(ctx context.Context, arg UpsertProfileParams) (P
 		&i.Papers,
 		&i.PaperLinks,
 		&i.ActiveMode,
+		&i.Areas,
 	)
 	return i, err
 }
