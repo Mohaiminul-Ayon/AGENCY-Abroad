@@ -70,6 +70,56 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
+  /v1/professors:
+    get:
+      operationId: listProfessors
+      description: Researchers ranked by embedding similarity to the caller's profile (PRD F9, §9).
+      parameters:
+        - { name: country, in: query, required: false, schema: { type: string, pattern: "^[A-Za-z]{2}$" }, description: ISO code; defaults to the profile's countries }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        "200":
+          description: Ranked researchers; needs_refresh is true until the first search
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProfessorList" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /v1/professors/refresh:
+    post:
+      operationId: refreshProfessors
+      description: >
+        Resolves the caller's paper links on OpenAlex, embeds the profile, finds active researchers on
+        their topics in their countries and embeds new or stale ones. Logged, not undoable.
+      responses:
+        "200":
+          description: What the refresh did
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FindResult" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /v1/professors/{id}/vote:
+    put:
+      operationId: voteProfessor
+      description: 👍/👎 on a match ("none" clears it). Undoable.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: "^A[0-9]{1,20}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VoteInput" }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /v1/actions/undo:
     post:
       operationId: undoLastAction
@@ -109,7 +159,7 @@ components:
       additionalProperties: false
       description: >
         Values are trimmed and deduplicated before validation. Countries are ISO 3166-1 alpha-2
-        codes. Interests are 0 (skipped) or 3-5. paper_links (DOI, ORCID iD or Google Scholar URL)
+        codes. Interests and areas together are 0 (skipped) or 3-5. paper_links (DOI, ORCID iD or Google Scholar URL)
         are required when papers is "has" and forbidden otherwise.
       required: [language, countries, department, degree_mode, intake, nationality, papers]
       properties:
@@ -127,15 +177,86 @@ components:
         interests: { type: array, maxItems: 5, items: { type: string, minLength: 1, maxLength: 60 } }
         papers: { type: string, enum: [unknown, none, has] }
         paper_links: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
+        areas: { type: array, maxItems: 5, description: CSRankings research area codes (PRD F17.1), items: { type: string, enum: [ai, vision, mlmining, nlp, inforet, arch, comm, sec, mod, da, bed, hpc, mobile, metrics, ops, plan, soft, act, crypt, log, bio, graph, ecom, chi, robotics, visualization, csed] } }
     ModeInput:
       type: object
       additionalProperties: false
       required: [mode]
       properties:
         mode: { type: string, enum: [phd, ms] }
+    VoteInput:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [up, down, none] }
+    FindResult:
+      type: object
+      required: [candidates, updated, papers, skipped_links, emails, contact_errors]
+      properties:
+        candidates: { type: integer }
+        updated: { type: integer }
+        papers: { type: integer }
+        skipped_links: { type: integer, description: Google Scholar links (never scraped) and failed lookups }
+        emails: { type: integer, description: Emails found on official university pages }
+        contact_errors: { type: integer, description: ORCID or homepage lookups that failed }
+    ProfessorLink:
+      type: object
+      required: [kind, url, source_url]
+      properties:
+        kind: { type: string, enum: [website, linkedin] }
+        url: { type: string }
+        source_url: { type: string, description: The researcher's ORCID record }
+    ProfessorTopic:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    ProfessorPaper:
+      type: object
+      required: [title, year, url]
+      properties:
+        title: { type: string }
+        year: { type: integer }
+        url: { type: string }
+    ProfessorMatch:
+      type: object
+      description: >-
+        Only researchers with a contact route (email, homepage or a link) are listed. Grant and open
+        position are unknown and never invented; email comes only from an official university page.
+      required: [openalex_id, name, orcid, institution, country, works_count, cited_by_count, h_index, last_active_year, topics, papers, match, my_vote, source_url, homepage, csrankings, email, email_source_url, links, stats_incomplete, last_verified]
+      properties:
+        openalex_id: { type: string }
+        name: { type: string }
+        orcid: { type: [string, "null"] }
+        institution: { type: string }
+        country: { type: string }
+        works_count: { type: integer }
+        cited_by_count: { type: integer }
+        h_index: { type: integer }
+        last_active_year: { type: [integer, "null"] }
+        topics: { type: array, items: { $ref: "#/components/schemas/ProfessorTopic" } }
+        papers: { type: array, items: { $ref: "#/components/schemas/ProfessorPaper" } }
+        match: { type: integer, minimum: 0, maximum: 100 }
+        my_vote: { type: [string, "null"], enum: [up, down, null] }
+        source_url: { type: string }
+        homepage: { type: [string, "null"], description: From CSRankings }
+        csrankings: { type: boolean, description: Listed by CSRankings; credit it in the source line }
+        email: { type: [string, "null"], description: Published on an official university page }
+        email_source_url: { type: [string, "null"], description: The page the email was found on }
+        links: { type: array, items: { $ref: "#/components/schemas/ProfessorLink" } }
+        stats_incomplete: { type: boolean, description: OpenAlex has only part of this person's papers; h-index and paper count are too low }
+        last_verified: { type: string, format: date-time }
+    ProfessorList:
+      type: object
+      required: [items, needs_refresh]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ProfessorMatch" } }
+        needs_refresh: { type: boolean }
     Profile:
       type: object
-      required: [user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, papers, paper_links, active_mode, updated_at]
+      required: [user_id, language, countries, department, degree_mode, intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests, papers, paper_links, areas, active_mode, updated_at]
       properties:
         user_id: { type: string, format: uuid }
         language: { type: string, enum: [en, bn] }
@@ -152,5 +273,6 @@ components:
         interests: { type: array, items: { type: string } }
         papers: { type: string, enum: [unknown, none, has] }
         paper_links: { type: array, items: { type: string } }
+        areas: { type: array, items: { type: string } }
         active_mode: { type: string, enum: [phd, ms], description: Equals degree_mode unless that is "both" }
         updated_at: { type: string, format: date-time }

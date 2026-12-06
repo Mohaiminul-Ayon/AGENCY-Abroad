@@ -115,6 +115,7 @@ cd api && golangci-lint run
 cd api && sqlc generate
 cd api && go run ./cmd/ingest        # run ingestion locally
 cd api && go run ./cmd/eval          # run evals + compute health score
+cd api && go run ./cmd/profseed      # weekly CSRankings faculty sync (PRD F17)
 
 # frontend
 cd web && pnpm dev

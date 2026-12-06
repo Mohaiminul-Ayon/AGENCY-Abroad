@@ -18,6 +18,8 @@ type Config struct {
 	GeminiModel    string
 	GroqAPIKey     string
 	GroqModel      string
+	EmbedModel     string // Gemini embedding model for professor matching
+	OpenAlexAPIKey string // optional; raises OpenAlex limits (help.openalex.org/api/authentication)
 }
 
 // Load reads the environment. Only DATABASE_URL is required for every binary;
@@ -33,6 +35,8 @@ func Load() (Config, error) {
 		GeminiModel:    get("GEMINI_MODEL", "gemini-2.5-flash"),
 		GroqAPIKey:     os.Getenv("GROQ_API_KEY"),
 		GroqModel:      get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+		EmbedModel:     get("GEMINI_EMBED_MODEL", "gemini-embedding-001"),
+		OpenAlexAPIKey: os.Getenv("OPENALEX_API_KEY"),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("config: DATABASE_URL is required")

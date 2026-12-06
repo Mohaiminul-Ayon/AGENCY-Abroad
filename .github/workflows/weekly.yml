@@ -1,0 +1,31 @@
+name: Weekly jobs
+
+on:
+  schedule:
+    - cron: "0 2 * * 1" # Mondays, 08:00 Bangladesh time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+jobs:
+  profseed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: api
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      # CSRankings faculty snapshot for CSE professor discovery (PRD F17.5).
+      - run: go run ./cmd/profseed

@@ -1,7 +1,7 @@
 "use client";
 
 import { m } from "motion/react";
-import { GraduationCap, Heart, Home, Mail, Moon, Newspaper, Sun, UserRound, type LucideIcon } from "lucide-react";
+import { GraduationCap, Heart, Home, Mail, Moon, Newspaper, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -13,11 +13,12 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { ModeToggle } from "./mode-toggle";
 
-type NavKey = "home" | "feed" | "scholarships" | "favourites" | "tracker" | "profile";
+type NavKey = "home" | "professors" | "feed" | "scholarships" | "favourites" | "tracker" | "profile";
 
 // design.md §5. Items without href ship in later milestones and render as "Soon".
 const NAV: { key: NavKey; icon: LucideIcon; href?: string }[] = [
   { key: "home", icon: Home, href: "/" },
+  { key: "professors", icon: Users, href: "/professors" },
   { key: "feed", icon: Newspaper },
   { key: "scholarships", icon: GraduationCap },
   { key: "favourites", icon: Heart },
@@ -129,8 +130,9 @@ function BottomNav() {
       aria-label={t("label")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-6">
-        {NAV.map(({ key, icon: Icon, href }) => {
+      <ul className="mx-auto flex max-w-lg justify-around">
+        {/* Phones show shipped screens only; "Soon" items live in the desktop sidebar. */}
+        {NAV.filter((n) => n.href).map(({ key, icon: Icon, href }) => {
           const active = isActive(href);
           const body = (
             <>
@@ -140,7 +142,7 @@ function BottomNav() {
           );
           const cls = "flex h-16 flex-col items-center justify-center gap-1 text-[10px]";
           return (
-            <li key={key}>
+            <li key={key} className="flex-1">
               {href ? (
                 <Link href={href} aria-current={active ? "page" : undefined} className={cn(cls, active ? "font-medium text-foreground" : "text-muted-foreground")}>
                   {body}

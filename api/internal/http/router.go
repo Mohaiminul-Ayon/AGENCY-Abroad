@@ -53,6 +53,9 @@ func NewRouter(d Deps) http.Handler {
 		r.Get("/profile", a.getProfile)
 		r.Put("/profile", a.putProfile)
 		r.Put("/profile/mode", a.putMode)
+		r.Get("/professors", a.listProfessors)
+		r.Post("/professors/refresh", a.refreshProfessors)
+		r.Put("/professors/{id}/vote", a.voteProfessor)
 		r.Post("/actions/undo", a.undo)
 	})
 	return r

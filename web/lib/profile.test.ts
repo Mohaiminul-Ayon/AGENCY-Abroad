@@ -5,6 +5,7 @@ import {
   draftFromProfile,
   emptyDraft,
   intakeYears,
+  isCSDepartment,
   isPaperLink,
   loadDraft,
   parseIntake,
@@ -56,13 +57,14 @@ describe("draft → API body", () => {
     const p = {
       user_id: "u", language: "en" as const, countries: ["DE"], department: "CSE", degree_mode: "phd" as const,
       intake: "fall 2027", nationality: "Bangladesh", cgpa: 3.6, cgpa_scale: 4, ielts: null, toefl: 100, gre: null,
-      interests: ["nlp", "vision", "robotics"], papers: "none" as const, paper_links: [], active_mode: "phd" as const,
+      interests: ["nlp", "vision", "robotics"], papers: "none" as const, paper_links: [], areas: ["nlp", "retired-code"],
+      active_mode: "phd" as const,
       updated_at: "2026-12-06T00:00:00Z",
     };
     expect(toInput(draftFromProfile(p))).toEqual({
       language: "en", countries: ["DE"], department: "CSE", degree_mode: "phd", intake: "fall 2027",
       nationality: "Bangladesh", cgpa: 3.6, cgpa_scale: 4, ielts: null, toefl: 100, gre: null,
-      interests: ["nlp", "vision", "robotics"], papers: "none", paper_links: [],
+      interests: ["nlp", "vision", "robotics"], papers: "none", paper_links: [], areas: ["nlp"],
     });
   });
 });
@@ -81,6 +83,21 @@ describe("step checks", () => {
     expect(stepValid.interests(d)).toBe(true);
     expect(stepValid.interests({ ...d, interests: ["nlp"] })).toBe(false);
     expect(stepValid.interests({ ...d, interests: ["a", "b", "c"] })).toBe(true);
+  });
+
+  it("counts picked CS areas and typed interests together", () => {
+    expect(stepValid.interests({ ...d, interests: ["llm safety"], areas: ["nlp", "vision"] })).toBe(true);
+    expect(stepValid.interests({ ...d, areas: ["nlp", "vision"] })).toBe(false);
+    expect(stepValid.interests({ ...d, interests: ["a", "b", "c"], areas: ["nlp", "vision", "sec"] })).toBe(false);
+  });
+
+  it("spots CS-like departments", () => {
+    for (const dept of ["CSE", "Computer Science & Engineering (CSE)", "software engineering", "IT", "B.Sc. in CS"]) {
+      expect(isCSDepartment(dept)).toBe(true);
+    }
+    for (const dept of ["Architecture", "Civil Engineering", "Physics", "Mathematics"]) {
+      expect(isCSDepartment(dept)).toBe(false);
+    }
   });
 
   it("checks score ranges and the CGPA scale", () => {

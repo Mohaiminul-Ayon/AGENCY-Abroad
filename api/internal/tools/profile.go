@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/db"
+	"github.com/Mohaiminul-Ayon/AGENCY-Abroad/api/internal/sources/csrankings"
 )
 
 // ProfileInput is the full editable profile (PUT semantics: every field is replaced).
@@ -29,9 +30,10 @@ type ProfileInput struct {
 	Ielts       *float64 `json:"ielts" validate:"omitnil,gte=0,lte=9"`
 	Toefl       *int32   `json:"toefl" validate:"omitnil,gte=0,lte=120"`
 	Gre         *int32   `json:"gre" validate:"omitnil,gte=260,lte=340"`
-	Interests   []string `json:"interests" validate:"max=5,dive,min=1,max=60"` // 0 (skipped) or 3–5
+	Interests   []string `json:"interests" validate:"max=5,dive,min=1,max=60"` // free text; with areas: 0 (skipped) or 3–5 in total
 	Papers      string   `json:"papers" validate:"required,oneof=unknown none has"`
 	PaperLinks  []string `json:"paper_links" validate:"max=10,dive,max=300"` // DOI, ORCID or Google Scholar
+	Areas       []string `json:"areas" validate:"max=5"`                     // CS interests picked from the CSRankings areas (PRD F17.1)
 }
 
 var (
@@ -47,6 +49,7 @@ func (in *ProfileInput) normalize() {
 	in.Countries = dedupe(in.Countries, strings.ToUpper)
 	in.Interests = dedupe(in.Interests, func(s string) string { return s })
 	in.PaperLinks = dedupe(in.PaperLinks, func(s string) string { return s })
+	in.Areas = dedupe(in.Areas, strings.ToLower)
 }
 
 // dedupe trims, applies canon, drops empties and case-insensitive duplicates, keeping order.
@@ -78,7 +81,8 @@ func checkProfile(in ProfileInput, now time.Time) error {
 	if in.Cgpa != nil && *in.Cgpa > *in.CgpaScale {
 		return &ValidationError{Msg: "cgpa cannot be greater than cgpa_scale"}
 	}
-	if n := len(in.Interests); n != 0 && n < 3 {
+	// CS users pick suggested areas and/or type their own; both count as interests.
+	if n := len(in.Interests) + len(in.Areas); n != 0 && (n < 3 || n > 5) {
 		return &ValidationError{Msg: "give 3 to 5 research interests, or skip them"}
 	}
 	switch {
@@ -86,6 +90,11 @@ func checkProfile(in ProfileInput, now time.Time) error {
 		return &ValidationError{Msg: "add at least one paper link (DOI, ORCID or Google Scholar)"}
 	case in.Papers != "has" && len(in.PaperLinks) > 0:
 		return &ValidationError{Msg: `paper_links are only allowed when papers is "has"`}
+	}
+	for _, a := range in.Areas {
+		if !csrankings.IsArea(a) {
+			return &ValidationError{Msg: fmt.Sprintf("%q is not a known research area", a)}
+		}
 	}
 	for _, l := range in.PaperLinks {
 		if !validPaperLink(l) {
@@ -177,7 +186,7 @@ func upsertParams(userID string, in ProfileInput, mode string) db.UpsertProfileP
 		Department: in.Department, DegreeMode: in.DegreeMode, Intake: in.Intake,
 		Nationality: in.Nationality, Cgpa: in.Cgpa, CgpaScale: in.CgpaScale,
 		Ielts: in.Ielts, Toefl: in.Toefl, Gre: in.Gre, Interests: nonNil(in.Interests),
-		Papers: in.Papers, PaperLinks: nonNil(in.PaperLinks), ActiveMode: mode,
+		Papers: in.Papers, PaperLinks: nonNil(in.PaperLinks), ActiveMode: mode, Areas: nonNil(in.Areas),
 	}
 }
 
@@ -188,7 +197,7 @@ func restoreParams(p db.Profile) db.UpsertProfileParams {
 		Department: p.Department, DegreeMode: p.DegreeMode, Intake: p.Intake,
 		Nationality: p.Nationality, Cgpa: p.Cgpa, CgpaScale: p.CgpaScale,
 		Ielts: p.Ielts, Toefl: p.Toefl, Gre: p.Gre, Interests: nonNil(p.Interests),
-		Papers: p.Papers, PaperLinks: nonNil(p.PaperLinks), ActiveMode: p.ActiveMode,
+		Papers: p.Papers, PaperLinks: nonNil(p.PaperLinks), ActiveMode: p.ActiveMode, Areas: nonNil(p.Areas),
 	}
 }
 

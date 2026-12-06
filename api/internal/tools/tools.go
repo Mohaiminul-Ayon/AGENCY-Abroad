@@ -43,6 +43,15 @@ type Call struct {
 type Service struct {
 	store    Store
 	validate *validator.Validate
+
+	// Professor matching (optional; see WithMatching).
+	scholar Scholar
+	embed   Embedder
+	runs    JobRunner
+
+	// Contact lookup (optional; see WithContacts).
+	profiles Profiles
+	pages    Pages
 }
 
 // New builds a Service.

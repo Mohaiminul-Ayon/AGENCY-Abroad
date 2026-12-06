@@ -7,6 +7,8 @@ package db
 import (
 	"encoding/json"
 	"time"
+
+	pgvector "github.com/pgvector/pgvector-go"
 )
 
 type ActivityLog struct {
@@ -30,6 +32,19 @@ type AgentLog struct {
 	Confirmed   bool            `json:"confirmed"`
 	Undone      bool            `json:"undone"`
 	CreatedAt   time.Time       `json:"created_at"`
+}
+
+type CsrankingsFaculty struct {
+	Name        string          `json:"name"`
+	Affiliation string          `json:"affiliation"`
+	Country     string          `json:"country"`
+	Homepage    *string         `json:"homepage"`
+	ScholarID   *string         `json:"scholar_id"`
+	Orcid       *string         `json:"orcid"`
+	Areas       []string        `json:"areas"`
+	AreaCounts  json.RawMessage `json:"area_counts"`
+	LastYear    *int32          `json:"last_year"`
+	SeenAt      time.Time       `json:"seen_at"`
 }
 
 type Feedback struct {
@@ -57,6 +72,38 @@ type LlmCall struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type Professor struct {
+	ID                int64            `json:"id"`
+	OpenalexID        string           `json:"openalex_id"`
+	Orcid             *string          `json:"orcid"`
+	Name              string           `json:"name"`
+	Institution       string           `json:"institution"`
+	InstitutionID     *string          `json:"institution_id"`
+	Country           string           `json:"country"`
+	WorksCount        int32            `json:"works_count"`
+	CitedByCount      int32            `json:"cited_by_count"`
+	HIndex            int32            `json:"h_index"`
+	LastActiveYear    *int32           `json:"last_active_year"`
+	Topics            json.RawMessage  `json:"topics"`
+	LatestPapers      json.RawMessage  `json:"latest_papers"`
+	Embedding         *pgvector.Vector `json:"embedding"`
+	ContentHash       string           `json:"content_hash"`
+	SourceUrl         string           `json:"source_url"`
+	LastVerified      time.Time        `json:"last_verified"`
+	Homepage          *string          `json:"homepage"`
+	Csrankings        bool             `json:"csrankings"`
+	Email             *string          `json:"email"`
+	EmailSourceUrl    *string          `json:"email_source_url"`
+	Links             json.RawMessage  `json:"links"`
+	ContactsCheckedAt *time.Time       `json:"contacts_checked_at"`
+}
+
+type ProfessorMatch struct {
+	UserID     string    `json:"user_id"`
+	OpenalexID string    `json:"openalex_id"`
+	FoundAt    time.Time `json:"found_at"`
+}
+
 type Profile struct {
 	UserID      string    `json:"user_id"`
 	Language    string    `json:"language"`
@@ -75,6 +122,14 @@ type Profile struct {
 	Papers      string    `json:"papers"`
 	PaperLinks  []string  `json:"paper_links"`
 	ActiveMode  string    `json:"active_mode"`
+	Areas       []string  `json:"areas"`
+}
+
+type ProfileEmbedding struct {
+	UserID    string          `json:"user_id"`
+	Embedding pgvector.Vector `json:"embedding"`
+	InputHash string          `json:"input_hash"`
+	UpdatedAt time.Time       `json:"updated_at"`
 }
 
 type Run struct {
@@ -85,4 +140,14 @@ type Run struct {
 	Status     string          `json:"status"`
 	Stats      json.RawMessage `json:"stats"`
 	Error      *string         `json:"error"`
+}
+
+type UserPaper struct {
+	UserID     string  `json:"user_id"`
+	OpenalexID string  `json:"openalex_id"`
+	Doi        *string `json:"doi"`
+	Title      string  `json:"title"`
+	Year       *int32  `json:"year"`
+	Abstract   string  `json:"abstract"`
+	SourceUrl  string  `json:"source_url"`
 }

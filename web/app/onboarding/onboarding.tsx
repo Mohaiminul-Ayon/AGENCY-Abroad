@@ -14,6 +14,7 @@ import { Logo } from "@/components/features/logo";
 import {
   CountryPicker,
   DegreeCards,
+  DepartmentPicker,
   IntakePicker,
   InterestsField,
   PapersField,
@@ -32,7 +33,7 @@ type StepKey =
   | "language" | "countries" | "department" | "papers" | "degree"
   | "intake" | "nationality" | "scores" | "interests" | "review";
 
-// PRD F2 order; steps 3 (papers), 7 (scores) and 8 (interests) can be skipped.
+// PRD F2 order; papers, scores and interests can be skipped.
 const STEPS: { key: StepKey; valid?: (d: Draft) => boolean; skip?: Partial<Draft> }[] = [
   { key: "language" },
   { key: "countries", valid: stepValid.countries },
@@ -42,7 +43,7 @@ const STEPS: { key: StepKey; valid?: (d: Draft) => boolean; skip?: Partial<Draft
   { key: "intake", valid: stepValid.intake },
   { key: "nationality", valid: stepValid.nationality },
   { key: "scores", valid: stepValid.scores, skip: { cgpa: "", ielts: "", toefl: "", gre: "" } },
-  { key: "interests", valid: stepValid.interests, skip: { interests: [] } },
+  { key: "interests", valid: stepValid.interests, skip: { interests: [], areas: [] } },
   { key: "review" },
 ];
 
@@ -248,15 +249,7 @@ function StepBody({ step, draft, patch }: { step: StepKey; draft: Draft; patch: 
     case "countries":
       return <CountryPicker value={draft.countries} onChange={(countries) => patch({ countries })} />;
     case "department":
-      return (
-        <TextField
-          label={tf("department")}
-          hideLabel
-          value={draft.department}
-          placeholder={tf("departmentPlaceholder")}
-          onChange={(department) => patch({ department })}
-        />
-      );
+      return <DepartmentPicker value={draft.department} onChange={(department) => patch({ department })} />;
     case "papers":
       return <PapersField papers={draft.papers} links={draft.paper_links} onChange={patch} />;
     case "degree":
@@ -270,7 +263,7 @@ function StepBody({ step, draft, patch }: { step: StepKey; draft: Draft; patch: 
     case "scores":
       return <ScoresFields draft={draft} onChange={patch} />;
     case "interests":
-      return <InterestsField value={draft.interests} onChange={(interests) => patch({ interests })} />;
+      return <InterestsField interests={draft.interests} areas={draft.areas} department={draft.department} onChange={patch} />;
     case "review":
       return (
         <div className="space-y-5">

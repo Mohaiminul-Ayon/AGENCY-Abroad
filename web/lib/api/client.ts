@@ -2,7 +2,16 @@ import createClient from "openapi-fetch";
 import type { z } from "zod";
 import { createClient as createSupabase } from "@/lib/supabase/client";
 import type { paths } from "./schema";
-import { HealthSchema, ProfileSchema, UndoSchema, type Mode, type ProfileInput } from "./schemas";
+import {
+  FindResultSchema,
+  HealthSchema,
+  ProfessorListSchema,
+  ProfileSchema,
+  UndoSchema,
+  type Mode,
+  type ProfileInput,
+  type Vote,
+} from "./schemas";
 
 /** Typed client for the Go API. Every request carries the Supabase access token. */
 export const api = createClient<paths>({ baseUrl: process.env.NEXT_PUBLIC_API_URL });
@@ -42,4 +51,11 @@ export const getProfile = async () => parse(ProfileSchema, await api.GET("/v1/pr
 export const updateProfile = async (body: ProfileInput) =>
   parse(ProfileSchema, await api.PUT("/v1/profile", { body }));
 export const setMode = async (mode: Mode) => parse(ProfileSchema, await api.PUT("/v1/profile/mode", { body: { mode } }));
+export const listProfessors = async (country?: string) =>
+  parse(ProfessorListSchema, await api.GET("/v1/professors", { params: { query: { country, limit: 30 } } }));
+export const refreshProfessors = async () => parse(FindResultSchema, await api.POST("/v1/professors/refresh"));
+export async function voteProfessor(id: string, kind: Vote) {
+  const res = await api.PUT("/v1/professors/{id}/vote", { params: { path: { id } }, body: { kind } });
+  if (!res.response.ok) throw new ApiError(res.response.status, (res.error as { error?: string } | undefined)?.error ?? res.response.statusText);
+}
 export const undoLastAction = async () => parse(UndoSchema, await api.POST("/v1/actions/undo"));

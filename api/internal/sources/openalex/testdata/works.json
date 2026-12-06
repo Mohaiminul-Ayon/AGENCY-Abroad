@@ -1,0 +1,6 @@
+{"meta":{"count":2},"results":[
+ {"id":"https://openalex.org/W1","doi":"https://doi.org/10.1145/ABC.1","title":"Fast\ntokenizers","publication_year":2026,"publication_date":"2026-11-08",
+  "abstract_inverted_index":{"We":[0],"study":[1],"tokenizers.":[3],"fast":[2]},
+  "authorships":[{"author":{"id":"https://openalex.org/A1001"}},{"author":{"id":null}}]},
+ {"id":"https://openalex.org/W2","doi":null,"title":null,"display_name":"Untitled preprint","publication_year":2025,"publication_date":"2025-01-01",
+  "abstract_inverted_index":null,"authorships":[{"author":{"id":"https://openalex.org/A1002"}}]}]}

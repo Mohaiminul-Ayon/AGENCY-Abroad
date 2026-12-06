@@ -4,9 +4,9 @@ SELECT * FROM profile WHERE user_id = $1;
 -- name: UpsertProfile :one
 INSERT INTO profile (
   user_id, language, countries, department, degree_mode, intake, nationality,
-  cgpa, cgpa_scale, ielts, toefl, gre, interests, papers, paper_links, active_mode, updated_at
+  cgpa, cgpa_scale, ielts, toefl, gre, interests, papers, paper_links, active_mode, areas, updated_at
 ) VALUES (
-  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now()
+  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, now()
 )
 ON CONFLICT (user_id) DO UPDATE SET
   language = EXCLUDED.language,
@@ -24,6 +24,7 @@ ON CONFLICT (user_id) DO UPDATE SET
   papers = EXCLUDED.papers,
   paper_links = EXCLUDED.paper_links,
   active_mode = EXCLUDED.active_mode,
+  areas = EXCLUDED.areas,
   updated_at = now()
 RETURNING *;
 

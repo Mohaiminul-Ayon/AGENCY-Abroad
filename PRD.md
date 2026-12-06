@@ -88,13 +88,13 @@ Chat bar is visible on every screen and can trigger any action.
 ### F2. Onboarding
 Questions, in order:
 1. Destination countries (multi-select)
-2. Department / subject
+2. Department / subject: pick from a list of common departments, or **Other** to type it
 3. Do you have papers? → upload PDF / DOI / Google Scholar or ORCID link / "No"
 4. Program: **PhD / Masters / Both**
 5. Target intake (e.g., Fall 2027)
 6. Nationality (default: Bangladesh)
 7. CGPA (+ scale), IELTS/TOEFL, GRE (optional, can skip)
-8. Research interests: 3–5 keywords
+8. Research interests: 3–5 in total. If the department looks like CS (CSE, CS, Software Engineering, IT…), the CSRankings areas (F17.1) are suggested as one-tap chips; anyone can also type their own
 
 **AC:** Takes ≤ 2 minutes. Steps 3, 7 and 8 can be skipped and filled later. Profile can be edited via chat ("my IELTS is 7 now").
 
@@ -258,6 +258,162 @@ Guardrails: never auto-changes code, never deploys, never touches safety rules (
 - Every L2 change shows its before/after eval score and can be rolled back in one click.
 - The eval golden set can be extended from the UI ("Add this post to eval set" from a reported-wrong item).
 
+### F17. CSE Professor Discovery ⭐ (CSE-specific)
+
+Agent Abroad is tuned for Computer Science & Engineering applicants. This section defines how CSE professors are found, enriched, verified and matched. It powers the professor section of the Detail page (F9), the email generator (F10) and the chat tool `find_professors` (F13).
+
+#### 17.1 CSE research areas (used in onboarding + filters)
+
+There is no separate step: when the department looks like CS, the research-interests question (F2 step 8) suggests these areas as chips, and CS users can still type their own interests (3–5 in total). Picked areas are stored as CSRankings codes (`profile.areas`) so the data joins directly:
+
+| Group | Areas (code) |
+|---|---|
+| AI | Artificial intelligence (`ai`), Computer vision (`vision`), Machine learning (`mlmining`), NLP (`nlp`), Information retrieval / web (`inforet`) |
+| Systems | Architecture (`arch`), Networks (`comm`), Security (`sec`), Databases (`mod`), Design automation (`da`), Embedded & real-time (`bed`), HPC (`hpc`), Mobile (`mobile`), Measurement & perf (`metrics`), OS (`ops`), Programming languages (`plan`), Software engineering (`soft`) |
+| Theory | Algorithms & complexity (`act`), Cryptography (`crypt`), Logic & verification (`log`) |
+| Interdisciplinary | Comp. bio (`bio`), Graphics (`graph`), Economics & computation (`ecom`), HCI (`chi`), Robotics (`robotics`), Visualization (`visualization`), CS education (`csed`) |
+
+#### 17.2 Sources (CSE)
+
+| Source | Gives | How |
+|---|---|---|
+| CSRankings (GitHub CSVs) | Faculty name, affiliation, homepage, Google Scholar ID, ORCID; per-area publication counts by year (`generated-author-info.csv`); country (`country-info.csv`) | Weekly download of raw CSVs |
+| Drafty – CS Professors (Brown) | US/Canada CS faculty: rank (Assistant/Associate/Full), subfield, join year, homepage | Weekly import (CSV export) |
+| DBLP | Publication list per researcher, homepage links, disambiguated IDs (e.g. `Name 0001`) | API / monthly dump |
+| OpenReview | AI/ML profiles, current institution, homepage, top-venue papers | API |
+| Semantic Scholar | Homepage, latest papers + abstracts, citations | API (key) |
+| OpenAlex | Current institution, topics, recent works, ORCID | API |
+| Professor homepage / department directory | Public email, title, "prospective students" / recruiting text, lab page | Polite fetch + extraction |
+| Funding | Active grants (amount, end date) | NSF (US), NSERC (CA), DFG GEPRIS (DE), CORDIS/ERC (EU), UKRI GtR (UK), KAKEN (JP), ARC (AU) |
+| Japan (MEXT) | Japanese researcher profiles | researchmap.jp |
+
+Google Scholar IDs are stored only as identifiers taken from CSRankings; Google Scholar itself is never scraped.
+
+**CSRankings licence:** its data is CC BY-NC-ND 4.0 (non-commercial). Decision (2026-12-06): use it **while Agent Abroad is free**. Every professor from it credits "CSRankings" with a link (attribution). **Before charging users, drop CSRankings or get written permission** from its maintainer (see §15). Drafty's licence is unconfirmed; check it before importing.
+
+**Visibility:** professor data from these sources is shown only to signed-in users (RLS), never on public or demo pages.
+
+
+###17.3 Architecture
+┌──────────────────────────── SOURCES (weekly) ────────────────────────────┐
+│ CSRankings CSVs · Drafty · DBLP · OpenReview · department directories    │
+└───────────────────────────────────┬──────────────────────────────────────┘
+                                    ▼
+          ┌──────────── 1. INGEST  (cmd/profseed) ─────────────┐
+          │ parse → normalize names/affiliations → upsert      │
+          │ professors(raw) with source + source_id            │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+          ┌──────────── 2. RESOLVE IDENTITY ───────────────────┐
+          │ join by ORCID → DBLP pid → Scholar ID → OpenAlex   │
+          │ (name + institution) ; one canonical professor row │
+          │ conflicts (moved / two affiliations) → ⚠️ review   │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+          ┌──────────── 3. FILTER BY USER PROFILE ─────────────┐
+          │ target countries · areas (active since year N) ·   │
+          │ rank (Asst/Assoc/Full) · university list           │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+          ┌──────────── 4. HOMEPAGE FETCH (polite) ────────────┐
+          │ robots.txt · ≤1 req/2s per host · 4 concurrent ·   │
+          │ cache by URL + ETag · retry 429/5xx · 30-day TTL   │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+          ┌──────────── 5. EXTRACT ────────────────────────────┐
+          │ email: mailto · Cloudflare data-cfemail · plain ·  │
+          │   "[at]/[dot]" obfuscation → best match (same      │
+          │   domain + name in local part)                     │
+          │ title: Assistant/Associate/Full/Emeritus Professor │
+          │ recruiting: yes / no / unknown + snippet           │
+          │ rules first → LLM fallback only when unclear       │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+          ┌──────────── 5b. VERIFY ON UNIVERSITY WEBSITE ──────┐
+          │ find official department faculty directory /       │
+          │ profile page (same university domain) → confirm:   │
+          │ still listed · official title · official email ·   │
+          │ department · profile URL                           │
+          │ official page wins over homepage on conflicts      │
+          │ result: ✅ verified · ⚠️ mismatch · ❔ not found    │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+          ┌──────────── 6. ENRICH ─────────────────────────────┐
+          │ Semantic Scholar / OpenAlex: last 3 yrs papers +   │
+          │ abstracts · funding: NSF/NSERC/GEPRIS/CORDIS/...   │
+          │ (active grant, amount, end date)                   │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+          ┌──────────── 7. MATCH ──────────────────────────────┐
+          │ embed recent abstracts → pgvector cosine vs user   │
+          │ papers/interests → match % · LLM "why it matches"  │
+          │ (cached) · score per §17.4                         │
+          └───────────────────────┬────────────────────────────┘
+                                  ▼
+   Supabase: professors · professor_papers · professor_grants · professor_sources
+                                  ▼
+   Detail page (F9) · Favourites · Email generator (F10) · chat find_professors (F13)
+   Health Score (F16): coverage %, email found %, extraction accuracy
+
+
+#### 17.3b University website verification
+
+Every professor shown in the app is checked against the official university website, not only CSRankings/DBLP or a personal homepage.
+
+- **Find the official page:** department faculty directory URL per university (stored in universities.faculty_directory_url; discovered once via the department site, then cached), or the person's profile page on the university domain.
+- **Confirm** (rules first, LLM fallback): the person is currently listed, official title (Assistant/Associate/Full/Emeritus), department, official email, profile URL.
+- **Resolve conflicts:** official university page > personal homepage > CSRankings/Drafty/DBLP. Example: homepage says "Associate Professor" but the directory says "Professor" → use the directory value.
+- **Status badge in the UI:**
+  - ✅ Verified on university website (listed + title/email match), with link
+  - ⚠️ Mismatch (moved, different title/email, or listed under another department), with details
+  - ❔ Not found on the official site (may have left), excluded from default ranking
+- **Re-verify** every 60 days, and before the email generator drafts an email to that professor (if the last check is > 30 days old).
+
+**AC:** ≥ 70% of shown professors are ✅ verified; the email generator warns if the professor is ⚠️ or ❔.
+
+#### 17.4 Professor score shown in the UI
+
+```
+score = 0.55 × match + 0.20 × funding + 0.15 × recruiting + 0.10 × recency
+```
+
+- **match:** embedding similarity of the last 3 years of papers vs my papers/interests.
+- **funding:** active grant ending > 12 months from now = 1, < 12 months = 0.5, none found = 0.
+- **recruiting:** homepage says recruiting = 1, unknown = 0.5, says not recruiting = 0.
+- **recency:** papers in my areas in the last 2 years.
+
+Each part is shown separately so I can see why a professor ranks high.
+
+#### 17.5 Jobs & schedule
+
+| Job | Schedule |
+|---|---|
+| `cmd/profseed` (CSRankings, Drafty, DBLP, OpenReview ingest + identity resolution) | Weekly |
+| Homepage fetch + extraction for filtered professors | Weekly for new, 30-day refresh for existing |
+| Papers + embeddings refresh | Weekly |
+| Funding refresh | Monthly |
+
+#### 17.6 Edge cases
+- Homepage missing, dead (404) or redirected → mark `homepage_status`, try DBLP / Semantic Scholar / department directory.
+- JavaScript-rendered pages with no email in HTML → mark `needs_manual`; headless fetch only if allowed and necessary.
+- Multiple emails (lab, admin, personal) → prefer university domain + name match; skip `info@`, `admin@`, `office@`.
+- Same name, different people → match only by ORCID / DBLP pid / Scholar ID; never by name alone.
+- No way to contact them (no official-page email, homepage, or ORCID website/LinkedIn) → not shown: the student must be able to reach every professor listed.
+- OpenAlex splits one person into several profiles sharing an ORCID → use the one with the most works; if OpenAlex still has fewer papers than CSRankings implies, show ⚠️ next to the h-index.
+- CSRankings' placeholder ORCID `0000-0000-0000-0000` (and any iD failing the checksum) → treated as no ORCID.
+- Professor moved universities (affiliation mismatch between sources) → newest source wins, flag ⚠️.
+- Emeritus / retired / industry → exclude by default (filter).
+- `robots.txt` disallows → skip fetch, keep the homepage link only.
+- Non-English homepages (DE, JP, KR, CN) → extraction rules + LLM fallback; title keywords per language (Professor, Prof. Dr., 教授, 准教授).
+- Recruiting text is old (e.g. "Fall 2022") → treat as unknown if the year is past.
+
+**AC:**
+- Given my areas + target countries, the Detail page lists ranked CSE professors with match %, latest paper, funding, recruiting status, homepage and email (when public) within 2 seconds (from DB).
+- ≥ 80% of filtered professors have a working homepage; ≥ 60% have a public email found.
+- Every email has `email_source_url`; every professor has `sources[]` and `last_verified`.
+- Email extraction passes ≥ 95% of eval cases (≥ 50 saved homepage fixtures).
+- `find_professors` in chat supports: "AI professors in Germany with funding", "who in Canada works on NLP and is recruiting?".
+
 ---
 
 ## 7. Data model (high level)
@@ -266,12 +422,17 @@ Guardrails: never auto-changes code, never deploys, never touches safety rules (
 |---|---|
 | `profile` | language, countries[], department, degree_mode (phd/ms/both), intake, nationality, cgpa, cgpa_scale, ielts, toefl, gre, interests[], embedding |
 | `papers` | title, abstract, doi, year, embedding |
-| `universities` | name, country, openalex_id, website |
+| `universities` | name, country, openalex_id, website, faculty_directory_url (F17.3b) |
 | `programs` | university_id, level (phd/ms), name, requirements jsonb, application_fee, currency |
 | `waivers` | program_id, method, eligibility, bangladesh_eligible, waiver_deadline, how_to_apply, source_url, last_verified |
 | `posts` | type (phd/ms/scholarship/news), title, university_id, program_id, funding, deadlines jsonb, source_url, last_verified, hash, expires_at, embedding |
 | `scholarships` | name, country, levels[], coverage jsonb, timeline jsonb, eligibility, bangladesh_eligible, source_url |
-| `professors` | name, openalex_id, orcid, university_id, email, email_source, latest_papers jsonb, active_grant, open_position, embedding |
+| `professors` | name, openalex_id, orcid, dblp_pid, scholar_id, university_id, country, rank (asst/assoc/full/emeritus), areas[], homepage, homepage_status, email, email_source_url, links[] (website/LinkedIn + source), contacts_checked_at, recruiting (yes/no/unknown) + snippet, university_status (verified/mismatch/not_found), university_url, university_checked_at, last_verified, embedding |
+| `professor_matches` | user_id, openalex_id, found_at (the professors a user's last search found; the list ranks only these) |
+| `csrankings_faculty` | name (CSRankings key), affiliation, country, homepage, scholar_id, orcid, areas[], area_counts jsonb (last 5 years), last_year, seen_at |
+| `professor_papers` | professor_id, title, abstract, year, venue, doi, url |
+| `professor_grants` | professor_id, funder, title, amount, currency, end_date, source_url |
+| `professor_sources` | professor_id, source (csrankings/drafty/dblp/openreview/openalex/s2/homepage), source_id, url, fetched_at, etag, content_hash |
 | `favourites` | post_id, mode, status, notes, checklist jsonb |
 | `emails` | professor_id, mode, subject, body, status, sent_at, reply_text, reply_class, next_action, follow_up_at |
 | `roadmap_items` | mode, title, due_date, done, source (auto/manual), post_id |
@@ -295,7 +456,8 @@ Guardrails: never auto-changes code, never deploys, never touches safety rules (
 | Need | Source |
 |---|---|
 | Papers, authors, affiliations | OpenAlex, Semantic Scholar, arXiv, ORCID |
-| Funding signal | NSF Award Search, NIH RePORTER, CORDIS (ERC), NSERC |
+| CSE faculty lists (F17) | CSRankings CSVs, Drafty CS Professors, DBLP, OpenReview, department directories, researchmap.jp (JP) |
+| Funding signal | NSF Award Search, NIH RePORTER, CORDIS (ERC), NSERC, DFG GEPRIS, UKRI GtR, KAKEN, ARC |
 | Positions & news | FindAPhD, EURAXESS, university job pages, lab pages (RSS / scrape) |
 | Scholarships | DAAD, Erasmus Mundus, Govt of Ireland, Chevening, Fulbright, MEXT, etc. |
 | Waivers & requirements | Graduate school / department pages |
@@ -376,6 +538,7 @@ Order of preference: **API → RSS → scrape**. Never scrape Google Scholar.
 | M0 | Setup | Monorepo (`/api` Go + `/web` Next.js), Supabase, OpenAPI client, both Vercel deploys, design tokens, CLAUDE.md/AGENTS.md |
 | M1 | Onboarding + Profile | F1, F2, F3 |
 | M2 | Professor matcher | OpenAlex/Semantic Scholar, embeddings, Detail page professor section |
+| M2b | CSE professor discovery | F17 in slices. **Slice 1 (built):** research areas in onboarding, weekly `cmd/profseed` (CSRankings), ORCID → OpenAlex resolution, area + country + activity filter, homepage link. **Slice 2 (built):** contact routes: only professors with a way to reach them are listed (email, homepage, or website/LinkedIn from their ORCID record); email taken only from a page on their university's own domain, with source; robots.txt respected; each user ranks only their own search results; ⚠️ when OpenAlex has only part of a person's papers. **Next:** recruiting extraction, emails behind contact pages/JavaScript, university website verification (17.3b), funding, score breakdown, DBLP/OpenReview/Drafty |
 | M3 | Scholarship feed + Waiver | F5, F6 (curated data first) |
 | M4 | Favourites + Detail page | F8, F9 |
 | M5 | Email generator + Tracker | F10, F11 (paste mode) |
@@ -408,6 +571,8 @@ Order of preference: **API → RSS → scrape**. Never scrape Google Scholar.
 | Free tier changes | Provider abstraction, config-only switch |
 | Scope creep | Follow milestones strictly |
 | Spammy emails | Human confirm, rate limit, personalization required |
+| CSRankings is non-commercial (CC BY-NC-ND) | Used only while the app is free; before charging, remove it (OpenAlex topic search still works) or get permission |
+| OpenAlex daily budget (no key: ~1,000 requests/day shared per IP) | Set `OPENALEX_API_KEY` in production; batch ORCID lookups (≤ 100 per request); 7-day professor cache |
 
 ---
 
