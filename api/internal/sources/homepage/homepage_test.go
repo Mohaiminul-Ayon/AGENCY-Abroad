@@ -20,6 +20,11 @@ func TestEmails(t *testing.T) {
 		"bo@tu-example.de", "cy@tu-example.de", "dee@tu-example.de"}, Emails(page))
 }
 
+func TestText(t *testing.T) {
+	assert.Equal(t, "Deadline: 4 November 2026 & more",
+		Text("<style>x{}</style><!-- <b>gtm</b> --><h1>Deadline:</h1>\n <p>4 November\t2026 &amp; more</p><script>alert(1)</script>"))
+}
+
 func TestPickEmail(t *testing.T) {
 	emails := []string{"info@tu-example.de", "ada.lovelace@cs.tu-example.de", "ada@gmail.com"}
 	assert.Equal(t, "ada.lovelace@cs.tu-example.de", PickEmail(emails, "Ada Lovelace", "www.tu-example.de"), "subdomain of the page's site")

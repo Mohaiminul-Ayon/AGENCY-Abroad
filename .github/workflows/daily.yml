@@ -32,4 +32,6 @@ jobs:
       # Each run writes a `runs` row, which also keeps the free Supabase project from pausing.
       - run: go run ./cmd/ingest
       - run: go run ./cmd/embed
+      # Harness (PRD F18), free mode: Scholarship Scout + Verifier on curated official pages.
+      - run: go run ./cmd/agents
       - run: go run ./cmd/eval

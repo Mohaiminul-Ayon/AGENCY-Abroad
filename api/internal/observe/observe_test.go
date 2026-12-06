@@ -29,10 +29,15 @@ func TestRunJob(t *testing.T) {
 
 	t.Run("ok", func(t *testing.T) {
 		f := &fakeRuns{}
-		err := New(f, log).RunJob(context.Background(), "ingest", func(context.Context) (map[string]any, error) {
+		err := New(f, log).RunJob(context.Background(), "ingest", func(ctx context.Context) (map[string]any, error) {
+			id, ok := RunID(ctx)
+			assert.True(t, ok)
+			assert.Equal(t, int64(7), id, "the job sees its runs row")
 			return map[string]any{"new": 3}, nil
 		})
 		require.NoError(t, err)
+		_, ok := RunID(context.Background())
+		assert.False(t, ok)
 		assert.Equal(t, "ok", f.finished.Status)
 		assert.Contains(t, string(f.finished.Stats), `"new":3`)
 		assert.Nil(t, f.finished.Error)
