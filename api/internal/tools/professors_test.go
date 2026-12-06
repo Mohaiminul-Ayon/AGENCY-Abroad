@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -38,16 +39,16 @@ func (f *fakeScholar) Authors(_ context.Context, q openalex.AuthorQuery) ([]open
 	return f.authors, f.authorsErr
 }
 
-func (f *fakeScholar) RecentWorks(_ context.Context, ids []string, _ time.Time, _ int) ([]openalex.Work, error) {
+// RecentWorks returns works by any of the authors, in list order (newest first), at most perPage.
+func (f *fakeScholar) RecentWorks(_ context.Context, ids []string, _ time.Time, perPage int) ([]openalex.Work, error) {
 	f.worksCalls++
 	var out []openalex.Work
 	for _, w := range f.works {
-		for _, a := range w.Authors {
-			for _, id := range ids {
-				if a == id {
-					out = append(out, w)
-				}
-			}
+		if len(out) == perPage {
+			break
+		}
+		if slices.ContainsFunc(w.Authors, func(a string) bool { return slices.Contains(ids, a) }) {
+			out = append(out, w)
 		}
 	}
 	return out, nil
@@ -118,6 +119,7 @@ func newMatcher(t *testing.T) (*Service, *dbtest.Fake, *fakeScholar, *llm.FakeEm
 			{ID: "W1", DOI: "10.1/a", Title: "Bangla tokenizers at scale", Year: year, Abstract: "Tokenizers for Bangla.", Authors: []string{"A1"}},
 			{ID: "W2", Title: "Leaf growth", Year: year, Authors: []string{"A5"}},
 			{ID: "W-me", Title: "My ORCID paper", Year: year - 1, Authors: []string{"A-me"}},
+			{ID: "W6", Title: "Unreachable but active", Year: year, Authors: []string{"A6"}},
 		},
 	}
 	emb := &llm.FakeEmbedder{}
@@ -252,6 +254,47 @@ func TestContactsForProfessorsSavedBefore(t *testing.T) {
 	assert.Equal(t, worksCalls+1, sch.worksCalls, "papers not refetched (only the user's ORCID lookup)")
 	assert.Equal(t, embedCalls, emb.Calls)
 	assert.Equal(t, "ada.fit@cs.tu-example.de", *fake.Contacts["A1"].Email)
+}
+
+func TestRecentPapersNotCrowdedOut(t *testing.T) {
+	ctx := context.Background()
+	svc, fake, sch, _ := newMatcher(t)
+	call := Call{UserID: "u1", Actor: ActorUser}
+	onboard(t, svc, "u1")
+	// A prolific co-author's 100 newest papers fill the batch's page before A1's paper.
+	year := time.Now().Year()
+	var prolific []openalex.Work
+	for i := range worksPage {
+		prolific = append(prolific, openalex.Work{ID: fmt.Sprintf("WP%d", i), Title: "Busy lab paper", Year: year, Authors: []string{"A5"}})
+	}
+	sch.works = append(prolific, sch.works...)
+
+	_, err := svc.FindProfessors(ctx, call)
+	require.NoError(t, err)
+	var a1 []Paper
+	require.NoError(t, json.Unmarshal(fake.Professors["A1"].LatestPapers, &a1))
+	require.NotEmpty(t, a1, "A1 refetched on its own")
+	assert.Equal(t, "Bangla tokenizers at scale", a1[0].Title)
+	var a5 []Paper
+	require.NoError(t, json.Unmarshal(fake.Professors["A5"].LatestPapers, &a5))
+	assert.Len(t, a5, papersPerProf, "capped per professor")
+}
+
+func TestProfessorsWithoutPapersRetried(t *testing.T) {
+	ctx := context.Background()
+	svc, fake, sch, _ := newMatcher(t)
+	call := Call{UserID: "u1", Actor: ActorUser}
+	onboard(t, svc, "u1")
+	works := sch.works
+	sch.works = nil // OpenAlex returned nothing the first time
+	_, err := svc.FindProfessors(ctx, call)
+	require.NoError(t, err)
+	assert.JSONEq(t, "[]", string(fake.Professors["A1"].LatestPapers))
+
+	sch.works = works // fresh (< 7 days) but paperless: retried on the next refresh
+	_, err = svc.FindProfessors(ctx, call)
+	require.NoError(t, err)
+	assert.Contains(t, string(fake.Professors["A1"].LatestPapers), "Bangla tokenizers")
 }
 
 func TestListOnlyOwnMatches(t *testing.T) {

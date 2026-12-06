@@ -77,6 +77,7 @@ const (
 	minWorks         = 15
 	minHIndex        = 8
 	worksBatch       = 20
+	worksPage        = 100 // OpenAlex max per request
 	papersPerProf    = 5
 	professorFresh   = 7 * 24 * time.Hour
 	maxUserPapers    = 20
@@ -406,19 +407,21 @@ func (s *Service) refreshProfessors(ctx context.Context, cands []candidate, coun
 	}
 	var stale []candidate
 	for _, a := range cands {
-		if k, ok := stored[a.ID]; !ok || now.Sub(k.LastVerified) > professorFresh {
+		// No saved papers usually means a past fetch was crowded out (below): retry now, not in a week.
+		if k, ok := stored[a.ID]; !ok || now.Sub(k.LastVerified) > professorFresh || k.NoPapers {
 			stale = append(stale, a)
 		}
 	}
 
 	works := map[string][]openalex.Work{}
+	since := now.AddDate(-2, 0, 0)
 	for start := 0; start < len(stale); start += worksBatch {
 		batch := stale[start:min(start+worksBatch, len(stale))]
 		bids := make([]string, len(batch))
 		for i, a := range batch {
 			bids[i] = a.ID
 		}
-		ws, err := s.scholar.RecentWorks(ctx, bids, now.AddDate(-2, 0, 0), 100)
+		ws, err := s.scholar.RecentWorks(ctx, bids, since, worksPage)
 		if err != nil {
 			return 0, 0, 0, err
 		}
@@ -428,6 +431,21 @@ func (s *Service) refreshProfessors(ctx context.Context, cands []candidate, coun
 					works[aid] = append(works[aid], w)
 				}
 			}
+		}
+		// A full page is the newest 100 papers of the whole batch: prolific co-authors can fill it
+		// and crowd others out entirely. Fetch anyone short of papers on their own.
+		if len(ws) < worksPage {
+			continue
+		}
+		for _, id := range bids {
+			if len(works[id]) >= papersPerProf {
+				continue
+			}
+			own, err := s.scholar.RecentWorks(ctx, []string{id}, since, papersPerProf)
+			if err != nil {
+				return 0, 0, 0, err
+			}
+			works[id] = own[:min(len(own), papersPerProf)]
 		}
 	}
 
